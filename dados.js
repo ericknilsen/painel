@@ -54,6 +54,9 @@ function montarCarteira(abas) {
   const incluir = (i) => {
     i.pais = i.moeda === 'BRL' ? 'Brasil' : 'Canadá';
     i.instituicao = i.instituicao || 'Sem informação';
+    // Conta (RRSP, TFSA...) só existe se a aba tiver essa coluna, e vale para o Canadá.
+    i.conta = i.pais === 'Brasil' ? 'Brasil' : i.conta || (i.tipo === 'Previdência' ? i.tipo : 'Sem informação');
+    i.quadro = quadroDe_(i);
     itens.push(i);
   };
 
@@ -67,7 +70,7 @@ function montarCarteira(abas) {
     .forEach((l) => incluir({
       tipo: 'ETFs e cripto', classe: l.Class, nome: l.Ticket.replace(/^TSE:/, ''), descricao: l.Description,
       quantidade: cartNumero_(l.Quantity), moeda: l.Currency, preco: cartNumero_(l.Value),
-      cad: cartNumero_(l['Total (CAD)']), mer: cartNumero_(l['MER (%)']), instituicao: l.Broker,
+      cad: cartNumero_(l['Total (CAD)']), mer: cartNumero_(l['MER (%)']), instituicao: l.Broker, conta: l._conta,
       origem: origem(l, 'Quantity', ['Ticket', 'Broker']),
     }));
 
@@ -88,14 +91,14 @@ function montarCarteira(abas) {
   ler('Títulos', ['Tipo', 'Título', 'Quantidade', 'Total', 'Broker']).filter((l) => l['Título'])
     .forEach((l) => brasil(l, 'Renda fixa', 'Bond', l['Título'], l.Tipo, 'Quantidade', ['Título', 'Broker']));
 
-  const saldo = (nome, valor, moeda, tipo, classe) => incluir({
+  const saldo = (nome, valor, moeda, tipo, classe, conta) => incluir({
     tipo: tipo, classe: classe, nome: nome, descricao: tipo, quantidade: null, moeda: moeda,
-    preco: null, cad: emCad(cartNumero_(valor), moeda), instituicao: nome,
+    preco: null, cad: emCad(cartNumero_(valor), moeda), instituicao: nome, conta: conta,
   });
   ler('Savings', ['Institution', 'Value', 'Currency']).filter((l) => l.Institution && l.Institution !== 'Total')
-    .forEach((l) => saldo(l.Institution, l.Value, l.Currency, 'Conta e poupança', 'Cash'));
+    .forEach((l) => saldo(l.Institution, l.Value, l.Currency, 'Conta e poupança', 'Cash', l._conta));
   ler('Group Retirement', ['Broker', 'Total', 'Currency']).filter((l) => l.Broker && l.Broker !== 'Total')
-    .forEach((l) => saldo(l.Broker, l.Total, l.Currency, 'Previdência', 'Group Retirement'));
+    .forEach((l) => saldo(l.Broker, l.Total, l.Currency, 'Previdência', 'Group Retirement', l._conta));
 
   const bens = ler('Other', ['Item', 'Share']).filter((l) => l.Item && l.Item !== 'Total')
     .map((l) => ({ nome: l.Item, cad: cartNumero_(l.Share) }));
@@ -106,9 +109,18 @@ function montarCarteira(abas) {
   const objetivo = ler('Net Worth', ['Item', 'CAD']).find((l) => l.Item === 'Liquid Target');
 
   return {
+    temConta: itens.some((i) => !['Brasil', 'Previdência', 'Sem informação'].includes(i.conta)),
     itens: itens, bens: bens, metas: metas, taxas: taxas, avisos: avisos,
     objetivo: objetivo ? cartNumero_(objetivo.CAD) : null,
   };
+}
+
+// Tipo de ativo da rosca. Separa os ETFs pelo que eles têm dentro.
+function quadroDe_(i) {
+  if (i.tipo === 'Ações' || i.tipo === 'FIIs') return 'Ações e FIIs do Brasil';
+  if (i.tipo === 'Renda fixa') return 'Tesouro e CDB';
+  if (i.tipo !== 'ETFs e cripto') return i.tipo;
+  return { Cash: 'ETFs de caixa', Bond: 'ETFs de renda fixa', 'Stores of Value': 'Ouro, prata e cripto' }[i.classe] || 'ETFs de ações';
 }
 
 // Linhas da aba como objetos {coluna: valor}. O cabeçalho é a primeira linha com todas as colunas.
@@ -122,9 +134,10 @@ function cartLerAba_(valores, nome, colunas, avisos) {
     return [];
   }
   const nomes = valores[inicio].map(cartTexto_);
+  const conta = nomes.findIndex((n) => /^(account|account type|conta|tipo de conta)$/i.test(n));
   const letras = Object.fromEntries(colunas.map((c) => [c, String.fromCharCode(65 + nomes.indexOf(c))]));
   return valores.slice(inicio + 1).map((l, k) => {
-    const o = { _aba: nome, _linha: inicio + 2 + k, _colunas: letras };
+    const o = { _aba: nome, _linha: inicio + 2 + k, _colunas: letras, _conta: conta < 0 ? '' : cartTexto_(l[conta]) };
     colunas.forEach((c) => {
       const v = l[nomes.indexOf(c)];
       o[c] = typeof v === 'number' ? v : cartTexto_(v);

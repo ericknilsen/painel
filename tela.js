@@ -1,6 +1,10 @@
 const VISOES = [['classe', 'Classe'], ['tipo', 'Tipo'], ['instituicao', 'Instituição'], ['nome', 'Ativo'], ['moeda', 'Moeda']];
 const PAISES = [['Canadá', 'canada'], ['Brasil', 'brasil']];
-const estado = { dados: null, visao: 'tipo', pais: 'Tudo', moeda: 'CAD', abertos: new Set(), oculto: false, editando: null, gravado: null,
+const QUADROS = [['classe', 'Por classe'], ['tipo', 'Por tipo']];
+// Ordem fixa: cada tipo tem sempre a mesma cor (c1 a c8) na rosca e nas barras.
+const TIPOS = ['ETFs de ações', 'ETFs de caixa', 'Conta e poupança', 'ETFs de renda fixa', 'Tesouro e CDB',
+  'Previdência', 'Ações e FIIs do Brasil', 'Ouro, prata e cripto'];
+const estado = { quadro: 'classe', dados: null, visao: 'tipo', pais: 'Tudo', moeda: 'CAD', abertos: new Set(), oculto: false, editando: null, gravado: null,
   login: null, erro: null };
 const $ = (id) => document.getElementById(id);
 
@@ -41,8 +45,8 @@ function botoes(id, opcoes, chave) {
     b.setAttribute('aria-pressed', estado[chave] === k);
     b.onclick = () => {
       estado[chave] = k;
-      estado.editando = estado.gravado = null;
-      if (chave !== 'moeda') estado.abertos.clear();
+      if (chave !== 'quadro') estado.editando = estado.gravado = null;
+      if (chave !== 'moeda' && chave !== 'quadro') estado.abertos.clear();
       desenhar();
     };
     return b;
@@ -207,6 +211,54 @@ function desenharAlocacao(itens, total) {
   }));
 }
 
+function rosca(partes, total) {
+  const svg = (tag, attrs) => {
+    const e = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v));
+    return e;
+  };
+  const s = svg('svg', { viewBox: '0 0 180 180', class: 'rosca', 'aria-hidden': 'true' });
+  let inicio = 0;
+  partes.forEach((p) => {
+    const tam = parte(p.total, total) * 100;
+    const arco = svg('circle', { cx: 90, cy: 90, r: 72, pathLength: 100, class: 'c' + p.cor,
+      'stroke-dasharray': Math.max(0.3, tam - 0.5) + ' 100', 'stroke-dashoffset': -inicio, transform: 'rotate(-90 90 90)' });
+    const dica = svg('title', {});
+    dica.textContent = termo(p.nome) + ': ' + valor(p.total) + ' · ' + pct(parte(p.total, total));
+    arco.append(dica);
+    s.append(arco);
+    inicio += tam;
+  });
+  return s;
+}
+
+const porTipo = (itens) => TIPOS.map((nome, k) => ({ nome, cor: k + 1, total: soma(itens.filter((i) => i.quadro === nome)) }))
+  .filter((p) => p.total > 0);
+
+// Uma barra por conta ou instituição, dividida pelas cores da rosca. A largura toda é a carteira inteira.
+function barrasPor(titulo, itens, chave, total) {
+  return [el('h3', '', t(titulo)), ...agrupar(itens, chave).filter((g) => g.total > 0).map((g) => {
+    const trilho = el('div', 'trilho');
+    porTipo(g.itens).forEach((p) => {
+      const i = el('i', 'c' + p.cor);
+      i.style.width = parte(p.total, total) * 100 + '%';
+      i.title = termo(p.nome) + ': ' + valor(p.total);
+      trilho.append(i);
+    });
+    return el('div', 'medida', linha(termo(t(g.nome)), valor(g.total) + ' · ' + pct(parte(g.total, total))), trilho);
+  })];
+}
+
+function desenharResumos(itens, total) {
+  const partes = porTipo(itens);
+  $('rosca').replaceChildren(el('h3', '', t('Por tipo')), rosca(partes, total),
+    ...[...partes].sort((a, b) => b.total - a.total).map((p) => linha(
+      el('span', '', el('span', 'ponto c' + p.cor), termo(p.nome)), pct(parte(p.total, total)), 'legenda')));
+  $('porConta').hidden = !estado.dados.temConta;
+  $('porConta').replaceChildren(...barrasPor('Por conta', itens, 'conta', total));
+  $('porInstituicao').replaceChildren(...barrasPor('Por instituição', itens, 'instituicao', total));
+}
+
 function desenhar() {
   const { itens, bens, objetivo, avisos } = estado.dados;
   const total = soma(itens);
@@ -230,7 +282,11 @@ function desenhar() {
     return linha(el('span', '', el('span', 'ponto ' + classe), t(pais)), valor(v) + ' · ' + pct(parte(v, total)));
   })));
 
+  botoes('quadros', QUADROS, 'quadro');
+  $('alocacao').hidden = estado.quadro !== 'classe';
+  $('resumos').hidden = estado.quadro !== 'tipo';
   desenharAlocacao(itens, total);
+  desenharResumos(itens, total);
   desenharLista();
 
   const blocos = [el('div', 'bloco', linha(t('Investimentos'), valor(total)),

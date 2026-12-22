@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://sheets.googleapis.com; base-uri 'none'; form-action 'none'">
 <title>Minha carteira</title>
-<link rel="stylesheet" href="estilo.css?v=3">
+<link rel="stylesheet" href="estilo.css?v=4">
 </head>
 <body>
 <main>
@@ -25,8 +25,14 @@
   <div id="avisos"></div>
   <button class="entrar" id="entrar" type="button" hidden data-t="Entrar com Google">Entrar com Google</button>
   <div id="conteudo" hidden>
-    <h2 data-t="Alocação por classe">Alocação por classe</h2>
+    <h2 data-t="Alocação">Alocação</h2>
+    <div class="opcoes abas" id="quadros" role="group" aria-label="Visão da alocação" data-rotulo="Visão da alocação"></div>
     <div class="caixa alocacao" id="alocacao"></div>
+    <div class="resumos" id="resumos">
+      <div class="caixa bloco" id="rosca"></div>
+      <div class="caixa bloco" id="porConta"></div>
+      <div class="caixa bloco" id="porInstituicao"></div>
+    </div>
     <h2 data-t="Canadá e Brasil">Canadá e Brasil</h2>
     <div class="caixa" id="paises"></div>
     <h2 data-t="Onde está o dinheiro">Onde está o dinheiro</h2>
@@ -37,10 +43,10 @@
     <div class="caixa" id="patrimonio"></div>
   </div>
 </main>
-<script src="config.js?v=3"></script>
-<script src="idioma.js?v=3"></script>
-<script src="login.js?v=3"></script>
-<script src="dados.js?v=3"></script>
-<script src="tela.js?v=3"></script>
+<script src="config.js?v=4"></script>
+<script src="idioma.js?v=4"></script>
+<script src="login.js?v=4"></script>
+<script src="dados.js?v=4"></script>
+<script src="tela.js?v=4"></script>
 </body>
 </html>
