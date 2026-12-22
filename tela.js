@@ -1,6 +1,6 @@
 const VISOES = [['classe', 'Classe'], ['tipo', 'Tipo'], ['instituicao', 'Instituição'], ['nome', 'Ativo'], ['moeda', 'Moeda']];
 const PAISES = [['Canadá', 'canada'], ['Brasil', 'brasil']];
-const estado = { dados: null, visao: 'tipo', pais: 'Tudo', moeda: 'CAD', abertos: new Set(), oculto: false };
+const estado = { dados: null, visao: 'tipo', pais: 'Tudo', moeda: 'CAD', abertos: new Set(), oculto: false, editando: null, gravado: null };
 const $ = (id) => document.getElementById(id);
 
 const fmt = (n, casas) => n.toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas });
@@ -40,6 +40,7 @@ function botoes(id, opcoes, chave) {
     b.setAttribute('aria-pressed', estado[chave] === k);
     b.onclick = () => {
       estado[chave] = k;
+      estado.editando = estado.gravado = null;
       if (chave !== 'moeda') estado.abertos.clear();
       desenhar();
     };
@@ -51,6 +52,101 @@ function agrupar(itens, chave) {
   const m = new Map();
   itens.forEach((i) => m.set(i[chave], [...(m.get(i[chave]) || []), i]));
   return [...m].map(([nome, its]) => ({ nome, itens: its, total: soma(its) })).sort((a, b) => b.total - a.total);
+}
+
+const chaveDe = (i) => i.origem && i.origem.aba + '!' + i.origem.linha;
+const qtd = (n) => n.toLocaleString('pt-BR', { maximumFractionDigits: 8 });
+
+// "1.100,5", "1100,5" ou "1100.5". Um ponto sozinho é decimal; a prévia mostra como foi entendido.
+function lerQuantidade(texto) {
+  const t = texto.replace(/\s/g, '');
+  if (/^(\d+|\d{1,3}(\.\d{3})+),\d+$/.test(t)) return Number(t.replace(/\./g, '').replace(',', '.'));
+  return /^\d+(\.\d+)?$/.test(t) ? Number(t) : null;
+}
+
+function botao(rotulo, classe, acao) {
+  const b = el('button', classe, rotulo);
+  b.type = 'button';
+  b.onclick = acao;
+  return b;
+}
+
+async function gravar(item, para) {
+  const token = Login.token();
+  if (!token) throw new Error('Seu acesso expirou. Toque em Atualizar e tente de novo.');
+  const de = item.quantidade;
+  await gravarQuantidade(token, item.origem, de, para);
+  estado.editando = null;
+  estado.gravado = { chave: chaveDe(item), de, para };
+  await carregar();
+  // A lista é reordenada pelo valor; mantém o ativo à vista.
+  const aviso = document.querySelector('.gravado');
+  if (aviso) aviso.scrollIntoView({ block: 'nearest' });
+}
+
+function formQuantidade(item) {
+  const campo = el('input');
+  campo.inputMode = 'decimal';
+  campo.autocomplete = 'off';
+  campo.value = String(item.quantidade).replace('.', ',');
+  campo.setAttribute('aria-label', 'Nova quantidade de ' + item.nome);
+  const previa = el('p', 'sub');
+  previa.setAttribute('role', 'status');
+  const salvar = el('button', 'salvar', 'Salvar');
+  const cancelar = botao('Cancelar', '', () => { estado.editando = null; desenhar(); });
+  const novo = () => lerQuantidade(campo.value);
+  const conferir = () => {
+    const n = novo();
+    salvar.disabled = n === null || n === item.quantidade;
+    previa.textContent = n === null ? 'Digite só o número, por exemplo 183,85'
+      : n === item.quantidade ? 'Quantidade atual: ' + qtd(n) : 'De ' + qtd(item.quantidade) + ' para ' + qtd(n);
+  };
+  campo.oninput = conferir;
+  conferir();
+  const form = el('form', 'editar', el('div', 'campos', campo, salvar, cancelar), previa);
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    if (salvar.disabled) return;
+    const n = novo();
+    campo.disabled = salvar.disabled = cancelar.disabled = true;
+    previa.textContent = 'Gravando na planilha…';
+    try {
+      await gravar(item, n);
+    } catch (erro) {
+      campo.disabled = salvar.disabled = cancelar.disabled = false;
+      previa.textContent = erro.message;
+    }
+  };
+  return form;
+}
+
+// O que aparece embaixo do ativo: editar, formulário ou o resultado da última gravação.
+function edicao(item) {
+  const chave = chaveDe(item);
+  if (!chave || estado.oculto) return [];
+  if (estado.editando === chave) return [formQuantidade(item)];
+  const abrir = botao('Editar quantidade', 'acao', () => {
+    estado.editando = chave;
+    estado.gravado = null;
+    desenhar();
+    const campo = document.querySelector('.editar input');
+    campo.focus();
+    campo.select();
+  });
+  const g = estado.gravado;
+  if (!g || g.chave !== chave) return [abrir];
+  const aviso = el('span', 'sub', 'Gravado: ' + qtd(g.de) + ' → ' + qtd(g.para));
+  aviso.setAttribute('role', 'status');
+  const desfazer = botao('Desfazer', 'acao', async () => {
+    desfazer.disabled = true;
+    try {
+      await gravar(item, g.de);
+    } catch (erro) {
+      aviso.textContent = erro.message;
+      desfazer.disabled = false;
+    }
+  });
+  return [el('div', 'gravado', aviso, desfazer), abrir];
 }
 
 function desenharLista() {
@@ -72,10 +168,10 @@ function desenharLista() {
     if (aberto) {
       grupo.append(el('div', 'itens', ...[...g.itens].sort((a, b) => (b.cad || 0) - (a.cad || 0)).map((i) => {
         const detalhe = i.quantidade === null || i.preco === null ? i.descricao
-          : (estado.oculto ? '••••' : i.quantidade.toLocaleString('pt-BR', { maximumFractionDigits: 6 })) +
+          : (estado.oculto ? '••••' : qtd(i.quantidade)) +
             ' × ' + i.moeda + ' ' + fmt(i.preco, 2);
         const nome = [i.nome, 'Sem informação'].includes(i.instituicao) ? i.nome : i.nome + ' · ' + i.instituicao;
-        return el('div', 'item', linha(nome, valor(i.cad)), linha(detalhe, pct(parte(i.cad || 0, total), 2), 'sub'));
+        return el('div', 'item', linha(nome, valor(i.cad)), linha(detalhe, pct(parte(i.cad || 0, total), 2), 'sub'), ...edicao(i));
       })));
     }
     return grupo;

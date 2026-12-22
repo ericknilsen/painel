@@ -1,10 +1,10 @@
-// Login do Google por redirecionamento. O acesso é só de leitura, dura cerca de
-// uma hora e fica apenas nesta aba (sessionStorage).
+// Login do Google por redirecionamento. O acesso permite ler e editar planilhas,
+// dura cerca de uma hora e fica apenas nesta aba (sessionStorage).
 const Login = {
-  ESCOPO: 'https://www.googleapis.com/auth/spreadsheets.readonly',
+  ESCOPO: 'https://www.googleapis.com/auth/spreadsheets',
 
   token() {
-    const t = JSON.parse(sessionStorage.getItem('token') || 'null');
+    const t = JSON.parse(sessionStorage.getItem('tokenEdicao') || 'null');
     return t && t.expira > Date.now() ? t.valor : null;
   },
 
@@ -32,11 +32,11 @@ const Login = {
     sessionStorage.removeItem('estado');
     if (!esperado || p.get('state') !== esperado || !p.get('access_token')) return 'erro';
     const expira = Date.now() + (Number(p.get('expires_in')) - 60) * 1000;
-    sessionStorage.setItem('token', JSON.stringify({ valor: p.get('access_token'), expira }));
-    localStorage.setItem('jaEntrou', '1');
+    sessionStorage.setItem('tokenEdicao', JSON.stringify({ valor: p.get('access_token'), expira }));
+    localStorage.setItem('jaEntrouEdicao', '1');
     return 'ok';
   },
 
-  esquecer() { sessionStorage.removeItem('token'); },
-  jaEntrou() { return localStorage.getItem('jaEntrou') === '1'; },
+  esquecer() { sessionStorage.removeItem('tokenEdicao'); },
+  jaEntrou() { return localStorage.getItem('jaEntrouEdicao') === '1'; },
 };

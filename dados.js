@@ -1,23 +1,42 @@
-// Lê a planilha pela API do Google e junta os ativos do Brasil e do Canadá. Só leitura.
+// Lê a planilha pela API do Google e junta os ativos do Brasil e do Canadá.
+// A única escrita é a quantidade de um ativo, em gravarQuantidade.
 const ABAS = ['Currencies', 'ETFs', 'Ações', 'FIIs', 'Títulos', 'Savings', 'Group Retirement', 'Other', 'Aggregate', 'Net Worth'];
 
+async function pedirPlanilha(token, caminho, opcoes = {}) {
+  const r = await fetch('https://sheets.googleapis.com/v4/spreadsheets/' + CONFIG.planilha + caminho,
+    { ...opcoes, headers: { Authorization: 'Bearer ' + token } });
+  if (r.ok) return r.json();
+  const erro = new Error(r.status === 403 || r.status === 404
+    ? 'Esta conta do Google não tem acesso à planilha, ou a permissão não foi marcada.'
+    : 'O Google respondeu com erro ' + r.status + '. Tente atualizar em um minuto.');
+  erro.status = r.status;
+  throw erro;
+}
+
 async function lerCarteira(token) {
-  const pedir = async (caminho) => {
-    const r = await fetch('https://sheets.googleapis.com/v4/spreadsheets/' + CONFIG.planilha + caminho,
-      { headers: { Authorization: 'Bearer ' + token } });
-    if (r.ok) return r.json();
-    const erro = new Error(r.status === 403 || r.status === 404
-      ? 'Esta conta do Google não tem acesso à planilha, ou a permissão de leitura não foi marcada.'
-      : 'O Google respondeu com erro ' + r.status + '. Tente atualizar em um minuto.');
-    erro.status = r.status;
-    throw erro;
-  };
+  const pedir = (caminho) => pedirPlanilha(token, caminho);
   const existentes = (await pedir('?fields=sheets.properties.title')).sheets.map((s) => s.properties.title);
   const nomes = ABAS.filter((a) => existentes.includes(a));
   const p = new URLSearchParams({ valueRenderOption: 'UNFORMATTED_VALUE' });
   nomes.forEach((n) => p.append('ranges', "'" + n + "'"));
   const faixas = nomes.length ? (await pedir('/values:batchGet?' + p)).valueRanges : [];
   return montarCarteira(Object.fromEntries(nomes.map((n, i) => [n, faixas[i].values || []])));
+}
+
+// Grava uma quantidade. Antes, relê a linha: só grava se for o mesmo ativo e a quantidade
+// ainda for a que estava na tela. Nunca escreve por cima de fórmula.
+async function gravarQuantidade(token, origem, de, para) {
+  const faixa = (coluna) => "'" + origem.aba + "'!" + coluna + origem.linha;
+  const p = new URLSearchParams({ valueRenderOption: 'FORMULA' });
+  [origem.coluna, ...origem.confere.map(([c]) => c)].forEach((c) => p.append('ranges', faixa(c)));
+  const [atual, ...ids] = (await pedirPlanilha(token, '/values:batchGet?' + p)).valueRanges
+    .map((f) => (f.values && f.values[0] ? f.values[0][0] : ''));
+  if (origem.confere.some(([, texto], i) => cartTexto_(ids[i]) !== texto) || atual !== de) {
+    throw new Error('A planilha mudou desde a última leitura. Nada foi gravado: toque em Atualizar e tente de novo.');
+  }
+  const alvo = faixa(origem.coluna);
+  await pedirPlanilha(token, '/values/' + encodeURIComponent(alvo) + '?valueInputOption=RAW',
+    { method: 'PUT', body: JSON.stringify({ range: alvo, values: [[para]] }) });
 }
 
 // Recebe {aba: linhas}. Todos os totais saem em CAD.
@@ -38,29 +57,36 @@ function montarCarteira(abas) {
     itens.push(i);
   };
 
+  // Onde está a quantidade e quais células identificam o ativo naquela linha.
+  const origem = (l, quantidade, ids) => (typeof l[quantidade] !== 'number' ? null : {
+    aba: l._aba, linha: l._linha, coluna: l._colunas[quantidade], confere: ids.map((c) => [l._colunas[c], cartTexto_(l[c])]),
+  });
+
   ler('ETFs', ['Class', 'Ticket', 'Description', 'Quantity', 'Currency', 'Value', 'Total (CAD)', 'MER (%)', 'Broker'])
     .filter((l) => l.Ticket && l.Class)
     .forEach((l) => incluir({
       tipo: 'ETFs e cripto', classe: l.Class, nome: l.Ticket.replace(/^TSE:/, ''), descricao: l.Description,
       quantidade: cartNumero_(l.Quantity), moeda: l.Currency, preco: cartNumero_(l.Value),
       cad: cartNumero_(l['Total (CAD)']), mer: cartNumero_(l['MER (%)']), instituicao: l.Broker,
+      origem: origem(l, 'Quantity', ['Ticket', 'Broker']),
     }));
 
-  const brasil = (l, tipo, classe, nome, descricao, quantidade) => {
+  const brasil = (l, tipo, classe, nome, descricao, coluna, ids) => {
     const total = cartNumero_(l.Total);
-    const qtd = cartNumero_(quantidade);
+    const qtd = cartNumero_(l[coluna]);
     incluir({
       tipo: tipo, classe: classe, nome: nome, descricao: descricao, quantidade: qtd, moeda: 'BRL',
       preco: total !== null && qtd ? total / qtd : null, cad: emCad(total, 'BRL'), instituicao: l.Broker,
+      origem: origem(l, coluna, ids),
     });
   };
   // "Quantidate" está escrito assim na planilha.
   ler('Ações', ['Ticket', 'Empresa', 'Quantidate', 'Total']).filter((l) => l.Ticket)
-    .forEach((l) => brasil(l, 'Ações', 'Emerging', l.Ticket, l.Empresa, l.Quantidate));
+    .forEach((l) => brasil(l, 'Ações', 'Emerging', l.Ticket, l.Empresa, 'Quantidate', ['Ticket', 'Empresa']));
   ler('FIIs', ['Ticket', 'Segmento', 'Quantidade', 'Total', 'Broker']).filter((l) => l.Ticket)
-    .forEach((l) => brasil(l, 'FIIs', 'Emerging', l.Ticket, l.Segmento, l.Quantidade));
+    .forEach((l) => brasil(l, 'FIIs', 'Emerging', l.Ticket, l.Segmento, 'Quantidade', ['Ticket', 'Broker']));
   ler('Títulos', ['Tipo', 'Título', 'Quantidade', 'Total', 'Broker']).filter((l) => l['Título'])
-    .forEach((l) => brasil(l, 'Renda fixa', 'Bond', l['Título'], l.Tipo, l.Quantidade));
+    .forEach((l) => brasil(l, 'Renda fixa', 'Bond', l['Título'], l.Tipo, 'Quantidade', ['Título', 'Broker']));
 
   const saldo = (nome, valor, moeda, tipo, classe) => incluir({
     tipo: tipo, classe: classe, nome: nome, descricao: tipo, quantidade: null, moeda: moeda,
@@ -96,8 +122,9 @@ function cartLerAba_(valores, nome, colunas, avisos) {
     return [];
   }
   const nomes = valores[inicio].map(cartTexto_);
-  return valores.slice(inicio + 1).map((l) => {
-    const o = {};
+  const letras = Object.fromEntries(colunas.map((c) => [c, String.fromCharCode(65 + nomes.indexOf(c))]));
+  return valores.slice(inicio + 1).map((l, k) => {
+    const o = { _aba: nome, _linha: inicio + 2 + k, _colunas: letras };
     colunas.forEach((c) => {
       const v = l[nomes.indexOf(c)];
       o[c] = typeof v === 'number' ? v : cartTexto_(v);

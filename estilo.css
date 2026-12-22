@@ -58,3 +58,11 @@ h2 { font-size: 17px; font-weight: 600; margin: 32px 0 10px; }
 .entrar { display: block; width: 100%; min-height: 48px; margin-top: 20px; border-radius: 12px;
   background: var(--ink); color: var(--page); font-weight: 600; }
 [hidden] { display: none; }
+.acao { min-height: 44px; font-size: 14px; color: var(--canada); }
+.gravado { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.campos { display: flex; gap: 8px; margin: 8px 0 4px; }
+.campos input { flex: 1; min-width: 0; height: 44px; padding: 0 12px; font: inherit; color: inherit;
+  background: var(--page); border: 1px solid var(--line); border-radius: 8px; }
+.campos button { min-height: 44px; padding: 0 12px; }
+.campos .salvar { background: var(--ink); color: var(--page); border-radius: 8px; font-weight: 600; }
+button:disabled { opacity: .45; cursor: default; }
