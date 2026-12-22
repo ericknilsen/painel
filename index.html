@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://sheets.googleapis.com; base-uri 'none'; form-action 'none'">
+<title>Minha carteira</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<main>
+  <div class="topo">
+    <h1>Investimentos</h1>
+    <div>
+      <button id="ocultar" type="button">Ocultar</button>
+      <button id="atualizar" type="button">Atualizar</button>
+    </div>
+  </div>
+  <div class="total" id="total">…</div>
+  <p class="sub" id="resumo" aria-live="polite">Carregando a planilha</p>
+  <div class="opcoes" id="moedas" role="group" aria-label="Moeda"></div>
+  <div id="avisos"></div>
+  <button class="entrar" id="entrar" type="button" hidden>Entrar com Google</button>
+  <div id="conteudo" hidden>
+    <h2>Alocação por classe</h2>
+    <div class="caixa alocacao" id="alocacao"></div>
+    <h2>Canadá e Brasil</h2>
+    <div class="caixa" id="paises"></div>
+    <h2>Onde está o dinheiro</h2>
+    <div class="opcoes" id="filtro" role="group" aria-label="País"></div>
+    <div class="rolar"><div class="opcoes" id="visoes" role="group" aria-label="Agrupar por"></div></div>
+    <div class="caixa" id="lista"></div>
+    <h2>Patrimônio</h2>
+    <div class="caixa" id="patrimonio"></div>
+  </div>
+</main>
+<script src="config.js"></script>
+<script src="login.js"></script>
+<script src="dados.js"></script>
+<script src="tela.js"></script>
+</body>
+</html>
