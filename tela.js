@@ -32,7 +32,7 @@ function barra(itens, escala) {
     if (v <= 0) return;
     const i = el('i', classe);
     i.style.width = parte(v, escala) * 100 + '%';
-    i.title = t(pais) + ': ' + valor(v);
+    i.dataset.dica = t(pais) + '\n' + valor(v);
     trilho.append(i);
   });
   return trilho;
@@ -204,10 +204,13 @@ function desenharAlocacao(itens, total) {
       traco.style.left = parte(c.alvo, escala) * 100 + '%';
       trilho.append(traco);
     }
-    return el('div', 'fatia',
+    const fatia = el('div', 'fatia',
       el('div', '', el('div', 'nome', termo(c.nome)), el('div', 'sub', valor(c.total))),
       trilho,
       el('div', '', el('div', 'nome', pct(c.atual)), el('div', 'sub', c.alvo === null ? t('sem alvo') : t('alvo {0}', pct(c.alvo)))));
+    fatia.dataset.dica = termo(c.nome) + '\n' + valor(c.total) + ' · ' + pct(c.atual) +
+      (c.alvo === null ? '' : '\n' + t('Alvo: {0}', valor(c.alvo * total) + ' · ' + pct(c.alvo)));
+    return fatia;
   }));
 }
 
@@ -223,9 +226,7 @@ function rosca(partes, total) {
     const tam = parte(p.total, total) * 100;
     const arco = svg('circle', { cx: 90, cy: 90, r: 72, pathLength: 100, class: 'c' + p.cor,
       'stroke-dasharray': Math.max(0.3, tam - 0.5) + ' 100', 'stroke-dashoffset': -inicio, transform: 'rotate(-90 90 90)' });
-    const dica = svg('title', {});
-    dica.textContent = termo(p.nome) + ': ' + valor(p.total) + ' · ' + pct(parte(p.total, total));
-    arco.append(dica);
+    arco.dataset.dica = termo(p.nome) + '\n' + valor(p.total) + ' · ' + pct(parte(p.total, total));
     s.append(arco);
     inicio += tam;
   });
@@ -242,7 +243,7 @@ function barrasPor(titulo, itens, chave, total) {
     porTipo(g.itens).forEach((p) => {
       const i = el('i', 'c' + p.cor);
       i.style.width = parte(p.total, total) * 100 + '%';
-      i.title = termo(p.nome) + ': ' + valor(p.total);
+      i.dataset.dica = termo(p.nome) + '\n' + valor(p.total) + ' · ' + pct(parte(p.total, total));
       trilho.append(i);
     });
     return el('div', 'medida', linha(termo(t(g.nome)), valor(g.total) + ' · ' + pct(parte(g.total, total))), trilho);
@@ -259,7 +260,21 @@ function desenharResumos(itens, total) {
   $('porInstituicao').replaceChildren(...barrasPor('Por instituição', itens, 'instituicao', total));
 }
 
+// Caixinha com o valor, para tudo que tem data-dica: ao passar o mouse ou ao tocar.
+function mostrarDica(e) {
+  const alvo = e.target.isConnected && e.target.closest('[data-dica]');
+  const d = $('dica');
+  d.hidden = !alvo;
+  if (!alvo) return;
+  const [nome, ...linhas] = alvo.dataset.dica.split('\n');
+  d.replaceChildren(el('div', 'nome', nome), ...linhas.map((l) => el('div', '', l)));
+  const acima = e.clientY - d.offsetHeight - 14;
+  d.style.left = Math.max(8, Math.min(e.clientX - d.offsetWidth / 2, document.documentElement.clientWidth - d.offsetWidth - 8)) + 'px';
+  d.style.top = (acima < 8 ? e.clientY + 20 : acima) + 'px';
+}
+
 function desenhar() {
+  $('dica').hidden = true;
   const { itens, bens, objetivo, avisos } = estado.dados;
   const total = soma(itens);
   $('conteudo').hidden = false;
@@ -338,6 +353,11 @@ async function carregar() {
     $('atualizar').textContent = t('Atualizar');
   }
 }
+
+document.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') mostrarDica(e); });
+document.addEventListener('click', mostrarDica);
+document.addEventListener('scroll', () => { $('dica').hidden = true; }, { passive: true });
+document.documentElement.addEventListener('pointerleave', () => { $('dica').hidden = true; });
 
 $('atualizar').onclick = carregar;
 $('idioma').onclick = () => {

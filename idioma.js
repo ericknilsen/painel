@@ -31,6 +31,7 @@ const INGLES = {
   'sem valor': 'no value',
   'sem alvo': 'no target',
   'alvo {0}': 'target {0}',
+  'Alvo: {0}': 'Target: {0}',
   '{0} posição': '{0} holding',
   '{0} posições': '{0} holdings',
   'ETFs: MER médio {0}, cerca de {1} por ano': 'ETFs: average MER {0}, about {1} per year',
