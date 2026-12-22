@@ -41,7 +41,7 @@ h2 { font-size: 17px; font-weight: 600; margin: 32px 0 10px; }
 .trilho i { display: block; height: 100%; min-width: 2px; }
 .trilho i:last-of-type { border-radius: 0 4px 4px 0; }
 .alocacao { padding: 8px 16px; }
-.fatia { display: grid; grid-template-columns: 136px 1fr 66px; align-items: center; gap: 10px; padding: 7px 0; }
+.fatia { display: grid; grid-template-columns: 132px 1fr 76px; align-items: center; gap: 10px; padding: 7px 0; }
 .fatia .nome { font-size: 14px; line-height: 1.25; }
 .fatia .sub { font-size: 12px; }
 .fatia .alvo { top: -3px; height: 22px; }

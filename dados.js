@@ -6,9 +6,9 @@ async function pedirPlanilha(token, caminho, opcoes = {}) {
   const r = await fetch('https://sheets.googleapis.com/v4/spreadsheets/' + CONFIG.planilha + caminho,
     { ...opcoes, headers: { Authorization: 'Bearer ' + token } });
   if (r.ok) return r.json();
-  const erro = new Error(r.status === 403 || r.status === 404
-    ? 'Esta conta do Google não tem acesso à planilha, ou a permissão não foi marcada.'
-    : 'O Google respondeu com erro ' + r.status + '. Tente atualizar em um minuto.');
+  const erro = erroT(...(r.status === 403 || r.status === 404
+    ? ['Esta conta do Google não tem acesso à planilha, ou a permissão não foi marcada.']
+    : ['O Google respondeu com erro {0}. Tente atualizar em um minuto.', r.status]));
   erro.status = r.status;
   throw erro;
 }
@@ -32,7 +32,7 @@ async function gravarQuantidade(token, origem, de, para) {
   const [atual, ...ids] = (await pedirPlanilha(token, '/values:batchGet?' + p)).valueRanges
     .map((f) => (f.values && f.values[0] ? f.values[0][0] : ''));
   if (origem.confere.some(([, texto], i) => cartTexto_(ids[i]) !== texto) || atual !== de) {
-    throw new Error('A planilha mudou desde a última leitura. Nada foi gravado: toque em Atualizar e tente de novo.');
+    throw erroT('A planilha mudou desde a última leitura. Nada foi gravado: toque em Atualizar e tente de novo.');
   }
   const alvo = faixa(origem.coluna);
   await pedirPlanilha(token, '/values/' + encodeURIComponent(alvo) + '?valueInputOption=RAW',
@@ -47,7 +47,7 @@ function montarCarteira(abas) {
   const cambio = {};
   ler('Currencies', ['Conversion', 'Rate']).forEach((l) => { cambio[l.Conversion] = cartNumero_(l.Rate); });
   const taxas = { CAD: 1, USD: cambio['CAD/USD'], BRL: cambio['CAD/BRL'] };
-  if (!taxas.USD || !taxas.BRL) throw new Error('A aba Currencies está sem o câmbio CAD/USD ou CAD/BRL. Tente atualizar em um minuto.');
+  if (!taxas.USD || !taxas.BRL) throw erroT('A aba Currencies está sem o câmbio CAD/USD ou CAD/BRL. Tente atualizar em um minuto.');
   const emCad = (valor, moeda) => (valor === null || !taxas[moeda] ? null : valor / taxas[moeda]);
 
   const itens = [];
@@ -118,7 +118,7 @@ function cartLerAba_(valores, nome, colunas, avisos) {
     return colunas.every((c) => nomes.includes(c));
   });
   if (inicio < 0) {
-    avisos.push('Não li a aba ' + nome + ': preciso das colunas ' + colunas.join(', ') + '.');
+    avisos.push(['Não li a aba {0}: preciso das colunas {1}.', nome, colunas.join(', ')]);
     return [];
   }
   const nomes = valores[inicio].map(cartTexto_);

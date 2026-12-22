@@ -1,12 +1,13 @@
 const VISOES = [['classe', 'Classe'], ['tipo', 'Tipo'], ['instituicao', 'Instituição'], ['nome', 'Ativo'], ['moeda', 'Moeda']];
 const PAISES = [['Canadá', 'canada'], ['Brasil', 'brasil']];
-const estado = { dados: null, visao: 'tipo', pais: 'Tudo', moeda: 'CAD', abertos: new Set(), oculto: false, editando: null, gravado: null };
+const estado = { dados: null, visao: 'tipo', pais: 'Tudo', moeda: 'CAD', abertos: new Set(), oculto: false, editando: null, gravado: null,
+  login: null, erro: null };
 const $ = (id) => document.getElementById(id);
 
-const fmt = (n, casas) => n.toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas });
+const fmt = (n, casas) => n.toLocaleString(Idioma.local(), { minimumFractionDigits: casas, maximumFractionDigits: casas });
 const pct = (n, casas = 1) => fmt(n * 100, casas) + '%';
 // Recebe CAD e mostra na moeda escolhida.
-const valor = (cad) => cad === null ? 'sem valor' : estado.oculto ? '••••'
+const valor = (cad) => cad === null ? t('sem valor') : estado.oculto ? '••••'
   : estado.moeda + ' ' + fmt(cad * estado.dados.taxas[estado.moeda], 0);
 const soma = (lista) => lista.reduce((s, i) => s + (i.cad || 0), 0);
 const parte = (a, b) => (b ? a / b : 0);
@@ -21,21 +22,21 @@ const linha = (esq, dir, classe = '') => el('div', 'linha ' + classe, el('span',
 
 // Barra dividida entre Canadá e Brasil; `escala` é o valor que ocupa a largura toda.
 function barra(itens, escala) {
-  const t = el('div', 'trilho');
+  const trilho = el('div', 'trilho');
   PAISES.forEach(([pais, classe]) => {
     const v = soma(itens.filter((i) => i.pais === pais));
     if (v <= 0) return;
     const i = el('i', classe);
     i.style.width = parte(v, escala) * 100 + '%';
-    i.title = pais + ': ' + valor(v);
-    t.append(i);
+    i.title = t(pais) + ': ' + valor(v);
+    trilho.append(i);
   });
-  return t;
+  return trilho;
 }
 
 function botoes(id, opcoes, chave) {
   $(id).replaceChildren(...opcoes.map(([k, rotulo]) => {
-    const b = el('button', '', rotulo);
+    const b = el('button', '', t(rotulo));
     b.type = 'button';
     b.setAttribute('aria-pressed', estado[chave] === k);
     b.onclick = () => {
@@ -55,13 +56,16 @@ function agrupar(itens, chave) {
 }
 
 const chaveDe = (i) => i.origem && i.origem.aba + '!' + i.origem.linha;
-const qtd = (n) => n.toLocaleString('pt-BR', { maximumFractionDigits: 8 });
+const qtd = (n) => n.toLocaleString(Idioma.local(), { maximumFractionDigits: 8 });
 
-// "1.100,5", "1100,5" ou "1100.5". Um ponto sozinho é decimal; a prévia mostra como foi entendido.
+// Em português, "1.100,5", "1100,5" ou "1100.5" (um ponto sozinho é decimal). Em inglês, "1,100.5" ou "1100.5".
+// A prévia mostra como o número foi entendido.
 function lerQuantidade(texto) {
-  const t = texto.replace(/\s/g, '');
-  if (/^(\d+|\d{1,3}(\.\d{3})+),\d+$/.test(t)) return Number(t.replace(/\./g, '').replace(',', '.'));
-  return /^\d+(\.\d+)?$/.test(t) ? Number(t) : null;
+  let n = texto.replace(/\s/g, '');
+  if (Idioma.atual === 'en') {
+    if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(n)) n = n.replace(/,/g, '');
+  } else if (/^(\d+|\d{1,3}(\.\d{3})+),\d+$/.test(n)) n = n.replace(/\./g, '').replace(',', '.');
+  return /^\d+(\.\d+)?$/.test(n) ? Number(n) : null;
 }
 
 function botao(rotulo, classe, acao) {
@@ -73,7 +77,7 @@ function botao(rotulo, classe, acao) {
 
 async function gravar(item, para) {
   const token = Login.token();
-  if (!token) throw new Error('Seu acesso expirou. Toque em Atualizar e tente de novo.');
+  if (!token) throw erroT('Seu acesso expirou. Toque em Atualizar e tente de novo.');
   const de = item.quantidade;
   await gravarQuantidade(token, item.origem, de, para);
   estado.editando = null;
@@ -88,18 +92,18 @@ function formQuantidade(item) {
   const campo = el('input');
   campo.inputMode = 'decimal';
   campo.autocomplete = 'off';
-  campo.value = String(item.quantidade).replace('.', ',');
-  campo.setAttribute('aria-label', 'Nova quantidade de ' + item.nome);
+  campo.value = item.quantidade.toLocaleString(Idioma.local(), { maximumFractionDigits: 20, useGrouping: false });
+  campo.setAttribute('aria-label', t('Nova quantidade de {0}', item.nome));
   const previa = el('p', 'sub');
   previa.setAttribute('role', 'status');
-  const salvar = el('button', 'salvar', 'Salvar');
-  const cancelar = botao('Cancelar', '', () => { estado.editando = null; desenhar(); });
+  const salvar = el('button', 'salvar', t('Salvar'));
+  const cancelar = botao(t('Cancelar'), '', () => { estado.editando = null; desenhar(); });
   const novo = () => lerQuantidade(campo.value);
   const conferir = () => {
     const n = novo();
     salvar.disabled = n === null || n === item.quantidade;
-    previa.textContent = n === null ? 'Digite só o número, por exemplo 183,85'
-      : n === item.quantidade ? 'Quantidade atual: ' + qtd(n) : 'De ' + qtd(item.quantidade) + ' para ' + qtd(n);
+    previa.textContent = n === null ? t('Digite só o número, por exemplo {0}', fmt(183.85, 2))
+      : n === item.quantidade ? t('Quantidade atual: {0}', qtd(n)) : t('De {0} para {1}', qtd(item.quantidade), qtd(n));
   };
   campo.oninput = conferir;
   conferir();
@@ -109,7 +113,7 @@ function formQuantidade(item) {
     if (salvar.disabled) return;
     const n = novo();
     campo.disabled = salvar.disabled = cancelar.disabled = true;
-    previa.textContent = 'Gravando na planilha…';
+    previa.textContent = t('Gravando na planilha…');
     try {
       await gravar(item, n);
     } catch (erro) {
@@ -125,7 +129,7 @@ function edicao(item) {
   const chave = chaveDe(item);
   if (!chave || estado.oculto) return [];
   if (estado.editando === chave) return [formQuantidade(item)];
-  const abrir = botao('Editar quantidade', 'acao', () => {
+  const abrir = botao(t('Editar quantidade'), 'acao', () => {
     estado.editando = chave;
     estado.gravado = null;
     desenhar();
@@ -135,9 +139,9 @@ function edicao(item) {
   });
   const g = estado.gravado;
   if (!g || g.chave !== chave) return [abrir];
-  const aviso = el('span', 'sub', 'Gravado: ' + qtd(g.de) + ' → ' + qtd(g.para));
+  const aviso = el('span', 'sub', t('Gravado: {0} → {1}', qtd(g.de), qtd(g.para)));
   aviso.setAttribute('role', 'status');
-  const desfazer = botao('Desfazer', 'acao', async () => {
+  const desfazer = botao(t('Desfazer'), 'acao', async () => {
     desfazer.disabled = true;
     try {
       await gravar(item, g.de);
@@ -157,9 +161,10 @@ function desenharLista() {
   $('lista').replaceChildren(...grupos.map((g) => {
     const aberto = estado.abertos.has(g.nome);
     const cab = el('button', 'cab',
-      linha(g.nome, pct(parte(g.total, total)), 'nome'),
+      linha(estado.visao === 'nome' ? g.nome : termo(t(g.nome)), pct(parte(g.total, total)), 'nome'),
       barra(g.itens, maior),
-      linha(estado.visao === 'nome' ? g.itens[0].descricao : g.itens.length + (g.itens.length === 1 ? ' posição' : ' posições'),
+      linha(estado.visao === 'nome' ? termo(g.itens[0].descricao)
+        : t(g.itens.length === 1 ? '{0} posição' : '{0} posições', g.itens.length),
         valor(g.total), 'sub'));
     cab.type = 'button';
     cab.setAttribute('aria-expanded', aberto);
@@ -167,7 +172,7 @@ function desenharLista() {
     const grupo = el('div', 'grupo', cab);
     if (aberto) {
       grupo.append(el('div', 'itens', ...[...g.itens].sort((a, b) => (b.cad || 0) - (a.cad || 0)).map((i) => {
-        const detalhe = i.quantidade === null || i.preco === null ? i.descricao
+        const detalhe = i.quantidade === null || i.preco === null ? termo(i.descricao)
           : (estado.oculto ? '••••' : qtd(i.quantidade)) +
             ' × ' + i.moeda + ' ' + fmt(i.preco, 2);
         const nome = [i.nome, 'Sem informação'].includes(i.instituicao) ? i.nome : i.nome + ' · ' + i.instituicao;
@@ -196,9 +201,9 @@ function desenharAlocacao(itens, total) {
       trilho.append(traco);
     }
     return el('div', 'fatia',
-      el('div', '', el('div', 'nome', c.nome), el('div', 'sub', valor(c.total))),
+      el('div', '', el('div', 'nome', termo(c.nome)), el('div', 'sub', valor(c.total))),
       trilho,
-      el('div', '', el('div', 'nome', pct(c.atual)), el('div', 'sub', c.alvo === null ? 'sem alvo' : 'alvo ' + pct(c.alvo))));
+      el('div', '', el('div', 'nome', pct(c.atual)), el('div', 'sub', c.alvo === null ? t('sem alvo') : t('alvo {0}', pct(c.alvo)))));
   }));
 }
 
@@ -206,15 +211,15 @@ function desenhar() {
   const { itens, bens, objetivo, avisos } = estado.dados;
   const total = soma(itens);
   $('conteudo').hidden = false;
-  $('ocultar').textContent = estado.oculto ? 'Mostrar' : 'Ocultar';
+  $('ocultar').textContent = t(estado.oculto ? 'Mostrar' : 'Ocultar');
   $('total').textContent = valor(total);
   const comMer = itens.filter((i) => typeof i.mer === 'number' && i.cad);
   const custo = comMer.reduce((s, i) => s + i.cad * i.mer / 100, 0);
-  $('resumo').textContent = 'ETFs: MER médio ' + pct(parte(custo, soma(comMer)), 2) + ', cerca de ' + valor(custo) + ' por ano';
+  $('resumo').textContent = t('ETFs: MER médio {0}, cerca de {1} por ano', pct(parte(custo, soma(comMer)), 2), valor(custo));
 
   const semValor = itens.filter((i) => i.cad === null).map((i) => i.nome);
-  $('avisos').replaceChildren(...avisos.concat(semValor.length ? ['Fora do total, sem valor na planilha: ' + semValor.join(', ')] : [])
-    .map((a) => el('p', 'aviso', a)));
+  $('avisos').replaceChildren(...avisos.concat(semValor.length ? [['Fora do total, sem valor na planilha: {0}', semValor.join(', ')]] : [])
+    .map((a) => el('p', 'aviso', t(...a))));
 
   botoes('moedas', [['CAD', 'CAD'], ['USD', 'USD'], ['BRL', 'BRL']], 'moeda');
   botoes('filtro', [['Tudo', 'Tudo'], ['Canadá', 'Canadá'], ['Brasil', 'Brasil']], 'pais');
@@ -222,34 +227,37 @@ function desenhar() {
 
   $('paises').replaceChildren(el('div', 'bloco', barra(itens, total), ...PAISES.map(([pais, classe]) => {
     const v = soma(itens.filter((i) => i.pais === pais));
-    return linha(el('span', '', el('span', 'ponto ' + classe), pais), valor(v) + ' · ' + pct(parte(v, total)));
+    return linha(el('span', '', el('span', 'ponto ' + classe), t(pais)), valor(v) + ' · ' + pct(parte(v, total)));
   })));
 
   desenharAlocacao(itens, total);
   desenharLista();
 
-  const blocos = [el('div', 'bloco', linha('Investimentos', valor(total)),
-    ...bens.map((b) => linha(b.nome + ' (sua parte)', valor(b.cad))),
-    linha('Total', valor(total + soma(bens)), 'nome'))];
+  const blocos = [el('div', 'bloco', linha(t('Investimentos'), valor(total)),
+    ...bens.map((b) => linha(t('{0} (sua parte)', termo(b.nome)), valor(b.cad))),
+    linha(t('Total'), valor(total + soma(bens)), 'nome'))];
   if (objetivo) {
-    const t = el('div', 'trilho');
+    const trilho = el('div', 'trilho');
     const i = el('i', 'canada');
     i.style.width = Math.min(1, total / objetivo) * 100 + '%';
-    t.append(i);
-    blocos.push(el('div', 'bloco', linha('Objetivo de investimentos', pct(total / objetivo), 'nome'), t,
-      linha('Faltam ' + valor(Math.max(0, objetivo - total)), valor(objetivo), 'sub')));
+    trilho.append(i);
+    blocos.push(el('div', 'bloco', linha(t('Objetivo de investimentos'), pct(total / objetivo), 'nome'), trilho,
+      linha(t('Faltam {0}', valor(Math.max(0, objetivo - total))), valor(objetivo), 'sub')));
   }
   $('patrimonio').replaceChildren(...blocos);
 }
 
-function mostrarErro(mensagem) {
-  $('resumo').textContent = 'Não consegui ler a planilha';
-  $('avisos').replaceChildren(el('p', 'aviso', mensagem));
+// `partes` é a chave do texto e os valores dele, como em t().
+function mostrarErro(partes) {
+  estado.erro = partes;
+  $('resumo').textContent = t('Não consegui ler a planilha');
+  $('avisos').replaceChildren(el('p', 'aviso', t(...partes)));
 }
 
 function pedirLogin(mensagem) {
+  estado.login = mensagem;
   $('total').textContent = '';
-  $('resumo').textContent = mensagem;
+  $('resumo').textContent = t(mensagem);
   $('avisos').replaceChildren();
   $('conteudo').hidden = $('ocultar').hidden = $('atualizar').hidden = true;
   $('moedas').replaceChildren();
@@ -260,24 +268,33 @@ async function carregar() {
   const token = Login.token();
   if (!token) return Login.jaEntrou() ? Login.entrar(true) : pedirLogin('Entre para ver a sua carteira.');
   $('atualizar').disabled = true;
-  $('atualizar').textContent = 'Lendo…';
+  $('atualizar').textContent = t('Lendo…');
   try {
     estado.dados = await lerCarteira(token);
+    estado.login = estado.erro = null;
     desenhar();
   } catch (e) {
     if (e.status === 401) { Login.esquecer(); return pedirLogin('Seu acesso expirou. Entre de novo.'); }
     if (e.status === 403 || e.status === 404) { Login.esquecer(); pedirLogin('Não consegui ler a planilha'); }
-    mostrarErro(e.message);
+    mostrarErro(e.partes || [e.message]);
   } finally {
     $('atualizar').disabled = false;
-    $('atualizar').textContent = 'Atualizar';
+    $('atualizar').textContent = t('Atualizar');
   }
 }
 
 $('atualizar').onclick = carregar;
+$('idioma').onclick = () => {
+  Idioma.trocar();
+  Idioma.aplicar();
+  if (estado.dados) desenhar();
+  if (estado.login) pedirLogin(estado.login);
+  if (estado.erro) mostrarErro(estado.erro);
+};
 $('entrar').onclick = () => Login.entrar(false);
 $('ocultar').onclick = () => { estado.oculto = !estado.oculto; if (estado.dados) desenhar(); };
 
-if (!CONFIG.cliente) mostrarErro('Falta configurar o login do Google.');
+Idioma.aplicar();
+if (!CONFIG.cliente) mostrarErro(['Falta configurar o login do Google.']);
 else if (Login.receber() === 'erro') pedirLogin('Entre para ver a sua carteira.');
 else carregar();
