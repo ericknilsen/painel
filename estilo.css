@@ -87,19 +87,27 @@ button:disabled { opacity: .45; cursor: default; }
 .anel { position: relative; width: 220px; margin: 0 auto; }
 .anel svg { display: block; }
 .anel circle { fill: none; stroke: var(--cor); stroke-width: 28; cursor: pointer; }
+.anel.fino { width: 240px; }
+.anel.fino circle { stroke-width: 24; }
+.marca, .moldura { cursor: pointer; }
+.marca { clip-path: inset(0 round 3px); }
+.moldura { fill: transparent; stroke: var(--line); stroke-width: .8; }
 .anel .apagado { opacity: .3; }
 .centro { position: absolute; inset: 40px; display: flex; flex-direction: column; justify-content: center;
   text-align: center; pointer-events: none; }
 .centro .nome { font-size: 18px; line-height: 1.25; }
 .parte { display: grid; grid-template-columns: 10px 1fr auto 50px; align-items: center; gap: 10px; width: 100%;
   min-height: 44px; padding: 6px 0; text-align: left; font-variant-numeric: tabular-nums; }
+.comMarcas .parte { grid-template-columns: 22px 1fr auto 50px; }
+.comMarcas .ponto { justify-self: center; }
+.comMarcas .dentro { padding-left: 32px; }
 .parte .ponto { margin: 0; }
 .parte > :last-child { text-align: right; }
 .rosca > :last-child > * + * { border-top: 1px solid var(--line); }
 .dentro { padding: 0 0 12px 20px; font-size: 14px; }
 .dentro .linha { padding: 4px 0; }
 @media (min-width: 620px) {
-  .rosca { grid-template-columns: 220px 1fr; gap: 24px; }
+  .rosca { grid-template-columns: auto 1fr; gap: 24px; }
 }
 .topo #tema { font-size: 18px; min-width: 36px; }
 #dica { position: fixed; z-index: 1; pointer-events: none; padding: 8px 12px; border-radius: 8px; font-size: 13px;

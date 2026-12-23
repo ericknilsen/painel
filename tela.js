@@ -26,15 +26,15 @@ function el(tag, classe, ...filhos) {
 }
 const linha = (esq, dir, classe = '') => el('div', 'linha ' + classe, el('span', '', esq), el('span', '', dir));
 
-// Ícone da instituição antes do texto, se houver um na aba Icons.
-function comIcone(instituicao, texto) {
-  const src = estado.dados.icones?.get(instituicao);
-  if (!src) return texto;
+// Ícone da instituição, se houver um na aba Icons.
+const srcIcone = (instituicao) => estado.dados.icones?.get(instituicao);
+function icone(instituicao) {
   const img = el('img', 'icone');
-  img.src = src;
+  img.src = srcIcone(instituicao);
   img.alt = '';
-  return el('span', 'comIcone', img, el('span', '', texto));
+  return img;
 }
+const comIcone = (instituicao, texto) => (srcIcone(instituicao) ? el('span', 'comIcone', icone(instituicao), el('span', '', texto)) : texto);
 
 // Barra dividida entre Canadá e Brasil; `escala` é o valor que ocupa a largura toda.
 function barra(itens, escala) {
@@ -363,22 +363,54 @@ function desenharRosca(itens, total) {
     $('rosca').querySelectorAll('.parte')[k].focus({ preventScroll: true });
   };
 
-  const s = svg('svg', { viewBox: '0 0 180 180', 'aria-hidden': 'true' });
+  // Na visão por instituição, o ícone fica ao lado da fatia e substitui a bolinha de cor da legenda.
+  const icones = estado.quadro === 'instituicao' && partes.some((p) => srcIcone(p.nome));
+  const [raio, lado, folga] = [91, 15, 3.8]; // folga: distância mínima entre ícones, em % da volta
+  const meio = icones ? 100 : 90;
+  const ordenadas = [...partes].sort((a, b) => (a.cor || 9) - (b.cor || 9));
+  const posicoes = new Map();
+  if (icones) {
+    let antes = 0;
+    ordenadas.forEach((p) => {
+      const tam = parte(p.total, total) * 100;
+      if (srcIcone(p.nome)) posicoes.set(p, antes + tam / 2);
+      antes += tam;
+    });
+    const nomes = [...posicoes.keys()];
+    for (let volta = 0; volta < 30; volta++) {
+      nomes.slice(1).forEach((p, k) => {
+        const falta = folga - (posicoes.get(p) - posicoes.get(nomes[k]));
+        if (falta <= 0) return;
+        posicoes.set(nomes[k], posicoes.get(nomes[k]) - falta / 2);
+        posicoes.set(p, posicoes.get(p) + falta / 2);
+      });
+    }
+  }
+  const s = svg('svg', { viewBox: `0 0 ${meio * 2} ${meio * 2}`, 'aria-hidden': 'true' });
   let inicio = 0;
-  [...partes].sort((a, b) => (a.cor || 9) - (b.cor || 9)).forEach((p) => {
+  ordenadas.forEach((p) => {
     const tam = parte(p.total, total) * 100;
-    const arco = svg('circle', { cx: 90, cy: 90, r: 74, pathLength: 100, class: 'c' + p.cor + (aberta && p !== aberta ? ' apagado' : ''),
-      'stroke-dasharray': Math.max(0.3, tam - 0.5) + ' 100', 'stroke-dashoffset': -inicio, transform: 'rotate(-90 90 90)' });
-    arco.dataset.dica = nomeDe(p) + '\n' + valor(p.total) + ' · ' + pct(parte(p.total, total));
-    arco.onclick = () => abrir(p, partes.indexOf(p));
-    s.append(arco);
+    const arco = svg('circle', { cx: meio, cy: meio, r: icones ? 68 : 74, pathLength: 100, class: 'c' + p.cor + (aberta && p !== aberta ? ' apagado' : ''),
+      'stroke-dasharray': Math.max(0.3, tam - 0.5) + ' 100', 'stroke-dashoffset': -inicio, transform: `rotate(-90 ${meio} ${meio})` });
+    const marcas = [arco];
+    if (posicoes.has(p)) {
+      const angulo = (posicoes.get(p) / 100) * 2 * Math.PI;
+      const pos = { x: meio + raio * Math.sin(angulo) - lado / 2, y: meio - raio * Math.cos(angulo) - lado / 2, width: lado, height: lado };
+      const apagado = aberta && p !== aberta ? ' apagado' : '';
+      marcas.push(svg('image', { ...pos, href: srcIcone(p.nome), class: 'marca' + apagado }), svg('rect', { ...pos, rx: 3, class: 'moldura' + apagado }));
+    }
+    marcas.forEach((m) => {
+      m.dataset.dica = nomeDe(p) + '\n' + valor(p.total) + ' · ' + pct(parte(p.total, total));
+      m.onclick = () => abrir(p, partes.indexOf(p));
+    });
+    s.append(...marcas);
     inicio += tam;
   });
   const centro = el('div', 'centro', el('div', 'nome', aberta ? pct(parte(aberta.total, total)) : valor(total)),
     el('div', 'sub', aberta ? nomeDe(aberta) : t('Total')));
 
   const lista = el('div', '', ...partes.map((p, k) => {
-    const cab = el('button', 'parte', el('span', 'ponto c' + p.cor), el('span', '', estado.quadro === 'instituicao' ? comIcone(p.nome, nomeDe(p)) : nomeDe(p)),
+    const cab = el('button', 'parte', icones && srcIcone(p.nome) ? icone(p.nome) : el('span', 'ponto c' + p.cor), el('span', '', nomeDe(p)),
       el('span', '', valor(p.total)), el('span', 'nome', pct(parte(p.total, total))));
     cab.type = 'button';
     cab.setAttribute('aria-expanded', p === aberta);
@@ -388,7 +420,8 @@ function desenharRosca(itens, total) {
       ...agrupar(p.itens, p.dentro).filter((g) => g.total > 0)
         .map((g) => linha(p.dentro === 'instituicao' ? comIcone(g.nome, nomeDe(g)) : nomeDe(g), valor(g.total) + ' · ' + pct(parte(g.total, p.total))))));
   }));
-  $('rosca').replaceChildren(el('div', 'anel', s, centro), lista);
+  $('rosca').replaceChildren(el('div', 'anel' + (icones ? ' fino' : ''), s, centro), lista);
+  lista.classList.toggle('comMarcas', icones);
 }
 
 // Anos até `meta`, com aporte a cada duas semanas (26 por ano), como o NPER da aba Time Progress. null = nunca chega.
