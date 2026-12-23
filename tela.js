@@ -422,86 +422,6 @@ function desenharAposentadoria(total) {
   $('prazo').replaceChildren(...linhas);
 }
 
-// Fatos calculados com os dados e os alvos da planilha. Não recomenda comprar nem vender.
-const PERTO = 0.02; // distância do alvo, em fração da carteira
-const PEQUENO = 0.005; // peso de um ativo na carteira
-
-function desenharAnalise(itens, total) {
-  const { metas, plano, objetivo } = estado.dados;
-  const lista = (nomes) => new Intl.ListFormat(Idioma.local()).format(nomes);
-  const bons = [], atencao = [], simplificar = [], caminhos = [];
-
-  const comMer = itens.filter((i) => typeof i.mer === 'number' && i.cad);
-  const custo = comMer.reduce((s, i) => s + i.cad * i.mer / 100, 0);
-  const mer = parte(custo, soma(comMer));
-  if (comMer.length) {
-    (mer <= 0.0025 ? bons : atencao).push([t(mer <= 0.0025 ? 'Custo baixo' : 'Custo dos ETFs'),
-      t('O MER médio dos ETFs é {0}, cerca de {1} por ano.', pct(mer, 2), valor(custo))]);
-  }
-
-  const ativos = agrupar(itens.filter((i) => i.cad && !['Conta e poupança', 'Previdência'].includes(i.tipo)), 'nome');
-  if (ativos.length) {
-    const peso = parte(ativos[0].total, total);
-    (peso <= 0.15 ? bons : atencao).push([t(peso <= 0.15 ? 'Sem concentração em um só ativo' : 'Concentração em um só ativo'),
-      t('O maior é {0}, com {1} da carteira.', ativos[0].nome, pct(peso))]);
-  }
-
-  // Classe com diferença zero tem o alvo igual ao valor atual: não diz nada.
-  const comAlvo = metas.filter((m) => m.alvo !== null && m.atual !== null && m.diferenca);
-  const perto = comAlvo.filter((m) => Math.abs(m.atual - m.alvo) < PERTO);
-  if (perto.length) {
-    bons.push([t('Classes perto do alvo'),
-      t('{0} de {1} estão a menos de {2} pontos do alvo: {3}.', perto.length, comAlvo.length, fmt(PERTO * 100, 0), lista(perto.map((m) => termo(m.classe))))]);
-  }
-  if (objetivo) bons.push([t('Caminho até a meta'), t('Você já tem {0} do objetivo de investimentos.', pct(total / objetivo))]);
-
-  comAlvo.filter((m) => !perto.includes(m)).sort((a, b) => Math.abs(b.diferenca) - Math.abs(a.diferenca)).forEach((m) => {
-    atencao.push([t(m.diferenca > 0 ? '{0} abaixo do seu alvo' : '{0} acima do seu alvo', termo(m.classe)),
-      t(m.diferenca > 0 ? 'Está em {0}, e o alvo é {1}. Faltam {2}.' : 'Está em {0}, e o alvo é {1}. Passa {2}.', pct(m.atual), pct(m.alvo), valor(Math.abs(m.diferenca)))]);
-  });
-
-  const pequenos = ativos.filter((g) => parte(g.total, total) < PEQUENO);
-  if (pequenos.length > 1) {
-    const tipos = agrupar(pequenos.map((g) => g.itens[0]), 'tipo').sort((a, b) => b.itens.length - a.itens.length);
-    simplificar.push([t('Muitas posições pequenas'),
-      t('{0} dos {1} ativos têm menos de {2} da carteira cada um. Juntos, são {3}: {4}.', pequenos.length, ativos.length, pct(PEQUENO),
-        pct(parte(soma(pequenos.flatMap((g) => g.itens)), total)), lista(tipos.map((g) => termo(g.nome) + ' (' + g.itens.length + ')')))]);
-  }
-  const etfs = itens.filter((i) => i.tipo === 'ETFs e cripto' && i.cad);
-  agrupar(etfs.filter((i) => i.descricao), 'descricao').forEach((g) => {
-    const iguais = agrupar(g.itens, 'nome');
-    if (iguais.length < 2) return;
-    simplificar.push([t('{0} em {1} ETFs', termo(g.nome), iguais.length),
-      lista(iguais.map((a) => a.nome + (a.itens[0].mer ? ' (MER ' + pct(a.itens[0].mer / 100, 2) + ')' : ''))) + '. '
-      + t('Têm a mesma descrição na planilha e somam {0}.', valor(g.total))]);
-  });
-  const porEtf = agrupar(etfs, 'nome');
-  const repetidos = porEtf.filter((g) => g.itens.length > 1);
-  if (repetidos.length) {
-    simplificar.push([t('Mesmos ativos em várias contas'),
-      t('{0} ETFs e criptos ocupam {1} linhas, e {2} deles estão em mais de uma conta.', porEtf.length, etfs.length, repetidos.length)]);
-  }
-
-  const falta = comAlvo.filter((m) => m.diferenca > 0);
-  const sobra = comAlvo.filter((m) => m.diferenca < 0);
-  const quanto = falta.reduce((s, m) => s + m.diferenca, 0);
-  if (quanto && plano && plano.aporte > 0) {
-    caminhos.push([t('Só com aportes novos'),
-      t('Faltam {0} em {1}. Com {2} a cada duas semanas, tudo nessas classes, leva cerca de {3} meses, sem contar a variação dos preços.',
-        valor(quanto), lista(falta.map((m) => termo(m.classe))), valor(plano.aporte), Math.ceil(quanto / plano.aporte / 26 * 12))]);
-  }
-  if (quanto && sobra.length) {
-    caminhos.push([t('Movendo o que passa do alvo'),
-      t('O excedente está em {0}. É mais rápido, mas vender numa conta non-registered pode gerar imposto, e trocar de moeda tem custo.',
-        lista(sobra.sort((a, b) => a.diferenca - b.diferenca).map((m) => termo(m.classe))))]);
-  }
-
-  $('analise').replaceChildren(...[['Pontos positivos', bons], ['Pontos de atenção', atencao], ['Onde dá para simplificar', simplificar],
-    ['Caminhos até os seus alvos', caminhos]].filter(([, pontos]) => pontos.length).map(([titulo, pontos]) => el('div', 'bloco pontos', el('h3', '', t(titulo)),
-    el('ul', '', ...pontos.map(([nome, texto]) => el('li', '', el('div', 'nome', nome), el('p', 'sub', texto)))))),
-  el('p', 'sub bloco', t('Contas feitas com os dados e os alvos da sua planilha. Não é recomendação de investimento.')));
-}
-
 // Caixinha com o valor, para tudo que tem data-dica: ao passar o mouse ou ao tocar.
 function mostrarDica(e) {
   const alvo = e.target.isConnected && e.target.closest('[data-dica]');
@@ -559,7 +479,6 @@ function desenhar() {
       linha(t('Faltam {0}', valor(Math.max(0, objetivo - total))), valor(objetivo), 'sub')));
   }
   $('patrimonio').replaceChildren(...blocos);
-  desenharAnalise(itens, total);
 }
 
 // `partes` é a chave do texto e os valores dele, como em t().

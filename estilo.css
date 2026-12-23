@@ -120,6 +120,3 @@ button:disabled { opacity: .45; cursor: default; }
 .prazo { margin-top: 14px; font-size: 24px; font-weight: 650; letter-spacing: -.01em; }
 #prazo .sub + .sub { margin-top: 4px; }
 #busca { background: var(--surface); }
-.pontos h3 { margin: 0 0 10px; font-size: 16px; }
-.pontos ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; }
-.pontos li .nome { font-size: 15px; }
