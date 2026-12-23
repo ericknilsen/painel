@@ -71,22 +71,84 @@ function desenharEvolucao() {
   }));
   const pontos = (porAno ? [...anos.values()] : fotos).map((f) => {
     const taxa = f.taxas[estado.moeda] || taxas[estado.moeda];
-    return { ...f, total: f.total * taxa, investimentos: f.investimentos === null ? null : f.investimentos * taxa };
+    const [ano, mes] = f.mes.split('-').map(Number);
+    return { mes: f.mes, data: new Date(ano, mes - 1, 1), x: porAno ? ano : ano * 12 + mes, // posição no tempo: mês sem foto deixa espaço
+      total: f.total * taxa, investimentos: f.investimentos === null ? null : f.investimentos * taxa };
   });
-  const mostrados = pontos.map((f, i) => ({ ...f, antes: pontos[i - 1] })).slice(porAno ? 0 : -12).reverse();
-  const maior = Math.max(...mostrados.map((f) => f.total));
-  const quanto = (v) => (estado.oculto ? '••••' : dinheiro(v, estado.moeda));
-  const nome = (f) => (porAno ? f.mes.slice(0, 4)
-    : new Date(f.mes.slice(0, 4), f.mes.slice(5) - 1, 1).toLocaleDateString(Idioma.local(), { month: 'long', year: 'numeric' }));
-  $('fotos').replaceChildren(...(estado.erroFoto ? [el('p', 'sub bloco', t('Não consegui salvar a foto deste mês.') + ' ' + estado.erroFoto)] : []),
-    ...mostrados.map((f) => {
-      const i = el('i', 'destaque');
-      i.style.width = parte(f.total, maior) * 100 + '%';
-      const mudou = f.antes && f.antes.total ? variacao((f.total / f.antes.total - 1) * 100) : '';
-      if (mudou) mudou.title = '';
-      return el('div', 'bloco', linha(nome(f), quanto(f.total), 'nome'), el('div', 'trilho', i),
-        linha(f.investimentos === null ? '' : t('Investimentos') + ': ' + quanto(f.investimentos), mudou, 'sub'));
-    }));
+  pontos.forEach((f, k) => { f.mudou = k && pontos[k - 1].total ? (f.total / pontos[k - 1].total - 1) * 100 : null; });
+  const nome = (f) => (porAno ? f.mes.slice(0, 4) : f.data.toLocaleDateString(Idioma.local(), { month: 'long', year: 'numeric' }));
+  const curto = (f) => (porAno ? f.mes.slice(0, 4)
+    : f.data.toLocaleDateString(Idioma.local(), { month: 'short' }).replace('.', '') + (Idioma.atual === 'en' ? ' ' : '/') + f.mes.slice(2, 4));
+  const ultima = pontos[pontos.length - 1];
+  const bloco = el('div', 'bloco');
+  if (ultima) {
+    const mudou = variacao(ultima.mudou);
+    if (mudou) mudou.title = '';
+    bloco.append(linha(nome(ultima), quantoFoto(ultima.total), 'nome'),
+      linha(ultima.investimentos === null ? '' : t('Investimentos') + ': ' + quantoFoto(ultima.investimentos), mudou, 'sub'),
+      graficoLinha(pontos.slice(-24), nome, curto));
+  }
+  $('fotos').replaceChildren(...(estado.erroFoto ? [el('p', 'sub bloco', t('Não consegui salvar a foto deste mês.') + ' ' + estado.erroFoto)] : []), ...(ultima ? [bloco] : []));
+}
+
+const quantoFoto = (v) => (estado.oculto ? '••••' : dinheiro(v, estado.moeda));
+
+// Valores redondos para o eixo, cobrindo do menor ao maior. O eixo não começa em zero, para a mudança aparecer.
+function marcasDoEixo(min, max) {
+  const folga = (max - min) * 0.1 || max * 0.05 || 1;
+  const bruto = (max - min + 2 * folga) / 3;
+  const base = 10 ** Math.floor(Math.log10(bruto));
+  const passo = [1, 2, 2.5, 5, 10].find((m) => m * base >= bruto) * base;
+  const inicio = Math.max(0, Math.floor((min - folga) / passo));
+  const marcas = [];
+  for (let k = inicio; marcas.length < 2 || marcas[marcas.length - 1] < max + folga / 2; k++) marcas.push(k * passo);
+  return marcas;
+}
+
+// Linha do patrimônio no tempo. Desenhada na largura da tela, para o texto não encolher no celular.
+function graficoLinha(pontos, nome, curto) {
+  const svg = (tag, attrs, texto) => {
+    const e = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v));
+    if (texto) e.textContent = texto;
+    return e;
+  };
+  const largura = Math.max(240, $('lista').clientWidth - 32);
+  const [altura, topo, pe] = [200, 12, 26];
+  const esq = estado.oculto ? 12 : 58;
+  const dir = 16;
+  const marcas = marcasDoEixo(Math.min(...pontos.map((f) => f.total)), Math.max(...pontos.map((f) => f.total)));
+  const [y0, y1] = [marcas[0], marcas[marcas.length - 1]];
+  const [x0, x1] = [pontos[0].x, pontos[pontos.length - 1].x];
+  const px = (f) => (x1 === x0 ? (esq + largura - dir) / 2 : esq + 8 + (f.x - x0) / (x1 - x0) * (largura - esq - dir - 8));
+  const py = (v) => altura - pe - (v - y0) / (y1 - y0) * (altura - topo - pe);
+  const g = svg('svg', { width: largura, height: altura, viewBox: `0 0 ${largura} ${altura}`, class: 'evolucao', role: 'img',
+    'aria-label': pontos.map((f) => nome(f) + ': ' + quantoFoto(f.total)).join('; ') });
+  const eixo = (v) => v.toLocaleString(Idioma.local(), { notation: 'compact', maximumFractionDigits: 2 });
+  marcas.forEach((v) => {
+    g.append(svg('line', { x1: esq, x2: largura, y1: py(v), y2: py(v), class: 'grade-linha' }));
+    if (!estado.oculto) g.append(svg('text', { x: esq - 8, y: py(v) + 4, 'text-anchor': 'end' }, eixo(v)));
+  });
+  g.append(svg('polyline', { points: pontos.map((f) => px(f) + ',' + py(f.total)).join(' '), class: 'curva' }));
+  // Datas do fim para o começo, pulando as que ficariam em cima da seguinte.
+  let livre = Infinity;
+  [...pontos].reverse().forEach((f) => {
+    if (px(f) > livre - 54) return;
+    livre = px(f);
+    g.append(svg('text', { x: Math.min(px(f), largura - 20), y: altura - 6, 'text-anchor': 'middle' }, curto(f)));
+  });
+  // Com pontos muito próximos, as bolinhas cobririam a linha: fica só a última.
+  const juntos = pontos.some((f, k) => k && px(f) - px(pontos[k - 1]) < 16);
+  pontos.forEach((f, k) => {
+    if (!juntos || k === pontos.length - 1) g.append(svg('circle', { cx: px(f), cy: py(f.total), r: 4.5, class: 'pontoFoto' }));
+    const ini = k ? (px(pontos[k - 1]) + px(f)) / 2 : 0;
+    const fim = k < pontos.length - 1 ? (px(f) + px(pontos[k + 1])) / 2 : largura;
+    const alvo = svg('rect', { x: ini, y: 0, width: fim - ini, height: altura, class: 'toque' });
+    alvo.dataset.dica = [nome(f), t('Patrimônio') + ': ' + quantoFoto(f.total), ...(f.investimentos === null ? [] : [t('Investimentos') + ': ' + quantoFoto(f.investimentos)]),
+      ...(f.mudou === null ? [] : [variacao(f.mudou).textContent])].join('\n');
+    g.append(alvo);
+  });
+  return g;
 }
 
 // Depois de cada leitura: guarda a foto sem atrasar a tela.

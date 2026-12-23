@@ -719,7 +719,7 @@ $('busca').oninput = () => {
   $(id).oninput = () => { estado.simulado[chave] = $(id).value; desenharAposentadoria(soma(estado.dados.itens)); };
 });
 $('quadros').addEventListener('scroll', bordasDoMenu, { passive: true });
-addEventListener('resize', bordasDoMenu);
+addEventListener('resize', () => { bordasDoMenu(); if (estado.dados) desenharEvolucao(); });
 $('entrar').onclick = () => Login.entrar(false);
 $('ocultar').onclick = () => { estado.oculto = !estado.oculto; if (estado.dados) desenhar(); };
 
