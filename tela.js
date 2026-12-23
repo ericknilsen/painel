@@ -3,6 +3,7 @@ const PAISES = [['Canadá', 'canada'], ['Brasil', 'brasil']];
 const QUADROS = [['classe', 'Classe'], ['alvo', 'Alvos'], ['quadro', 'Tipo'], ['instituicao', 'Instituição'], ['conta', 'Conta'], ['volatilidade', 'Volatilidade'], ['liquidez', 'Liquidez']];
 const OPCIONAIS = { conta: 'temConta', volatilidade: 'temVolatilidade', liquidez: 'temLiquidez' }; // só aparecem se a planilha tiver a coluna
 const NIVEIS = ['Low', 'Medium', 'High'];
+const COR_VOLATILIDADE = { Low: 1, Medium: 4, High: 8 }; // azul, amarelo e vermelho
 // Ordem fixa: cada tipo tem sempre a mesma cor (c1 a c8) na rosca.
 const TIPOS = ['ETFs de ações', 'ETFs de caixa', 'Conta e poupança', 'ETFs de renda fixa', 'Tesouro e CDB',
   'Previdência', 'Ações e FIIs do Brasil', 'Ouro, prata e cripto'];
@@ -265,7 +266,7 @@ function partesDe(itens, chave) {
   const resto = grupos.length > 8 ? grupos.splice(7).flatMap((g) => g.itens) : [];
   const porNivel = chave === 'volatilidade' || chave === 'liquidez';
   const ordem = chave === 'quadro' ? TIPOS : porNivel ? [...NIVEIS, 'Sem informação'] : grupos.map((g) => g.nome).sort((a, b) => a.localeCompare(b, 'pt'));
-  const partes = grupos.map((g) => ({ ...g, cor: ordem.indexOf(g.nome) + 1, dentro: chave === 'quadro' || chave === 'classe' ? 'instituicao' : porNivel ? 'classe' : 'quadro' }));
+  const partes = grupos.map((g) => ({ ...g, cor: chave === 'volatilidade' ? COR_VOLATILIDADE[g.nome] || 0 : ordem.indexOf(g.nome) + 1, dentro: chave === 'quadro' || chave === 'classe' ? 'instituicao' : porNivel ? 'classe' : 'quadro' }));
   return resto.length ? [...partes, { nome: 'Outros', itens: resto, total: soma(resto), cor: 0, dentro: chave }] : partes;
 }
 
