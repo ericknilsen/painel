@@ -1,5 +1,5 @@
 const VISOES = [['classe', 'Classe'], ['tipo', 'Tipo'], ['instituicao', 'Instituição'], ['nome', 'Ativo'], ['moeda', 'Moeda']];
-const PAISES = [['Canadá', 'canada'], ['Brasil', 'brasil']];
+const PAISES = [['Canadá', 'canada', '🇨🇦'], ['Brasil', 'brasil', '🇧🇷']];
 const QUADROS = [['classe', 'Classe'], ['alvo', 'Alvos'], ['quadro', 'Tipo'], ['instituicao', 'Instituição'], ['conta', 'Conta'], ['volatilidade', 'Volatilidade'], ['liquidez', 'Liquidez']];
 const OPCIONAIS = { conta: 'temConta', volatilidade: 'temVolatilidade', liquidez: 'temLiquidez' }; // só aparecem se a planilha tiver a coluna
 const NIVEIS = ['Low', 'Medium', 'High'];
@@ -256,7 +256,7 @@ function desenharAlocacao(itens, total) {
   }).sort((a, b) => b.total - a.total);
   const escala = Math.max(...classes.flatMap((c) => [c.atual, c.alvo || 0])) * 1.02;
   $('alocacao').replaceChildren(...classes.map((c) => {
-    const i = el('i', 'canada');
+    const i = el('i', 'destaque');
     i.style.width = parte(c.atual, escala) * 100 + '%';
     const trilho = el('div', 'trilho', i);
     if (c.alvo !== null) {
@@ -346,7 +346,7 @@ function desenharAportes() {
     : sobra * taxa >= 0.5 ? t('Todas chegam ao alvo e sobram {0}.', dinheiro(sobra * taxa, estado.moeda)) : '';
   $('aportes').replaceChildren(...partes.map((a) => {
     const fracao = n ? a.cad * taxa / n : a.parte;
-    const i = el('i', 'canada');
+    const i = el('i', 'destaque');
     i.style.width = Math.min(1, fracao) * 100 + '%';
     const aberta = estado.aporte === a.classe;
     const cab = el('button', 'fatia',
@@ -521,9 +521,13 @@ function desenhar() {
   botoes('filtro', [['Tudo', 'Tudo'], ['Canadá', 'Canadá'], ['Brasil', 'Brasil']], 'pais');
   botoes('visoes', VISOES, 'visao');
 
-  $('paises').replaceChildren(el('div', 'bloco', barra(itens, total), ...PAISES.map(([pais, classe]) => {
+  $('paises').replaceChildren(el('div', 'bloco', barra(itens, total), ...PAISES.map(([pais, , emoji]) => {
     const v = soma(itens.filter((i) => i.pais === pais));
-    return linha(el('span', '', el('span', 'ponto ' + classe), t(pais)), valor(v) + ' · ' + pct(parte(v, total)));
+    const bandeira = el('span', 'bandeira', emoji);
+    bandeira.setAttribute('role', 'img');
+    bandeira.setAttribute('aria-label', t(pais));
+    bandeira.title = t(pais);
+    return linha(bandeira, valor(v) + ' · ' + pct(parte(v, total)));
   })));
 
   const quadros = QUADROS.filter(([k]) => !OPCIONAIS[k] || estado.dados[OPCIONAIS[k]]);
@@ -542,7 +546,7 @@ function desenhar() {
     linha(t('Total'), valor(total + soma(bens)), 'nome'))];
   if (objetivo) {
     const trilho = el('div', 'trilho');
-    const i = el('i', 'canada');
+    const i = el('i', 'destaque');
     i.style.width = Math.min(1, total / objetivo) * 100 + '%';
     trilho.append(i);
     blocos.push(el('div', 'bloco', linha(t('Objetivo de investimentos'), pct(total / objetivo), 'nome'), trilho,
