@@ -8,7 +8,7 @@ const COR_VOLATILIDADE = { Low: 1, Medium: 4, High: 8 }; // azul, amarelo e verm
 const TIPOS = ['ETFs de ações', 'ETFs de caixa', 'Conta e poupança', 'ETFs de renda fixa', 'Tesouro e CDB',
   'Previdência', 'Ações e FIIs do Brasil', 'Ouro, prata e cripto'];
 const estado = { quadro: 'classe', parte: null, quantia: '1000', aporte: null, opcao: null, recorte: null, simulado: {}, busca: '', dados: null, visao: 'tipo', pais: 'Tudo', moeda: 'CAD', abertos: new Set(), oculto: false, editando: null, gravado: null,
-  login: null, erro: null };
+  login: null, erro: null, foto: null, historico: null, erroFoto: null, periodo: 'mes' };
 const $ = (id) => document.getElementById(id);
 
 const fmt = (n, casas) => n.toLocaleString(Idioma.local(), { minimumFractionDigits: casas, maximumFractionDigits: casas });
@@ -220,7 +220,7 @@ function buscar(texto) {
 const rolarAte = (id) => $(id).scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 const noRecorte = (i) => estado.recorte.every(([chave, nome]) => i[chave] === nome);
 
-// Mostra na lista só os ativos de um item da alocação, por exemplo Caixa na Wealthsimple. `recorte` é uma lista de [coluna, valor].
+// Mostra na lista só os ativos de um item da alocação, por exemplo uma classe numa instituição. `recorte` é uma lista de [coluna, valor].
 function verAtivos(recorte) {
   estado.recorte = recorte;
   estado.busca = $('busca').value = '';
@@ -622,6 +622,7 @@ function desenhar() {
   desenharAportes();
   desenharAposentadoria(total);
   desenharLista();
+  desenharEvolucao();
 
   const patrimonio = el('div', 'bloco', el('div', 'nome', t('Patrimônio')), linha(t('Investimentos'), valor(total)),
     ...bens.map((b) => linha(t('{0} (sua parte)', termo(b.nome)), valor(b.cad))),
@@ -676,7 +677,9 @@ async function carregar() {
   try {
     estado.dados = await lerCarteira(token);
     estado.login = estado.erro = null;
+    estado.foto = fotoDe(estado.dados);
     desenhar();
+    guardarFoto(token);
   } catch (e) {
     if (e.status === 401) { Login.esquecer(); return pedirLogin('Seu acesso expirou. Entre de novo.'); }
     if (e.status === 403 || e.status === 404) { Login.esquecer(); pedirLogin('Não consegui ler a planilha'); }

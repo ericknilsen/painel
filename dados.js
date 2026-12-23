@@ -1,9 +1,9 @@
 // Lê a planilha pela API do Google e junta os ativos do Brasil e do Canadá.
-// A única escrita é a quantidade de um ativo, ou o saldo de uma conta, em gravarQuantidade.
+// A escrita aqui é só a quantidade de um ativo, ou o saldo de uma conta, em gravarQuantidade.
 const ABAS = ['Currencies', 'ETFs', 'Ações', 'FIIs', 'Títulos', 'Savings', 'Group Retirement', 'Other', 'Aggregate', 'Invest', 'Net Worth', 'Time Progress', 'Icons'];
 
-async function pedirPlanilha(token, caminho, opcoes = {}) {
-  const r = await fetch('https://sheets.googleapis.com/v4/spreadsheets/' + CONFIG.planilha + caminho,
+async function pedirPlanilha(token, caminho, opcoes = {}, planilha = CONFIG.planilha) {
+  const r = await fetch('https://sheets.googleapis.com/v4/spreadsheets/' + planilha + caminho,
     { ...opcoes, headers: { Authorization: 'Bearer ' + token } });
   if (r.ok) return r.json();
   const erro = erroT(...(r.status === 403 || r.status === 404

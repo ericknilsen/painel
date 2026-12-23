@@ -182,3 +182,5 @@ dialog::backdrop { background: rgb(0 0 0 / .6); }
 .gaveta summary::after { content: ''; flex: none; width: 8px; height: 8px; margin: 0 8px; border: solid var(--ink-2); border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
 .gaveta[open] summary::after { transform: translateY(2px) rotate(225deg); }
 .gaveta h2 { margin: 0; }
+.gaveta + .gaveta { margin-top: 8px; }
+.periodos { margin-bottom: 8px; }

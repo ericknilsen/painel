@@ -7,8 +7,8 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; connect-src https://sheets.googleapis.com; base-uri 'none'; form-action 'none'">
 <title>Minha carteira</title>
-<script src="tema.js?v=43"></script>
-<link rel="stylesheet" href="estilo.css?v=43">
+<script src="tema.js?v=44"></script>
+<link rel="stylesheet" href="estilo.css?v=44">
 </head>
 <body>
 <main>
@@ -63,6 +63,11 @@
     <div class="opcoes" id="filtro" role="group" aria-label="País" data-rotulo="País"></div>
     <div class="rolar"><div class="opcoes" id="visoes" role="group" aria-label="Agrupar por" data-rotulo="Agrupar por"></div></div>
     <div class="caixa" id="lista"></div>
+    <details class="gaveta" id="evolucao">
+      <summary><h2 data-t="Evolução do patrimônio">Evolução do patrimônio</h2></summary>
+      <div class="opcoes periodos" id="periodos" role="group" aria-label="Período" data-rotulo="Período"></div>
+      <div class="caixa" id="fotos"></div>
+    </details>
     <details class="gaveta">
       <summary><h2 data-t="Informações adicionais">Informações adicionais</h2></summary>
       <div class="caixa" id="extras"></div>
@@ -71,11 +76,12 @@
 </main>
 <dialog id="janela"></dialog>
 <div id="dica" aria-hidden="true" hidden></div>
-<script src="config.js?v=43"></script>
-<script src="idioma.js?v=43"></script>
-<script src="login.js?v=43"></script>
-<script src="dados.js?v=43"></script>
-<script src="tela.js?v=43"></script>
-<script src="novo.js?v=43"></script>
+<script src="config.js?v=44"></script>
+<script src="idioma.js?v=44"></script>
+<script src="login.js?v=44"></script>
+<script src="dados.js?v=44"></script>
+<script src="historico.js?v=44"></script>
+<script src="tela.js?v=44"></script>
+<script src="novo.js?v=44"></script>
 </body>
 </html>
