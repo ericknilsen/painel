@@ -43,6 +43,7 @@ const INGLES = {
   'Canadá e Brasil': 'Canada and Brazil',
   'Ativos': 'Assets',
   'Volatilidade': 'Volatility',
+  'Liquidez': 'Liquidity',
   'Adicionar ativo': 'Add holding',
   'ETF': 'ETF',
   'Ação do Brasil': 'Brazilian stock',

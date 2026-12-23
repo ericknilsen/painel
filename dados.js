@@ -128,6 +128,7 @@ function montarCarteira(abas) {
     return true;
   };
   const temVolatilidade = classificar('volatilidade', 'Volatitity') || classificar('volatilidade', 'Volatility');
+  const temLiquidez = classificar('liquidez', 'Liquidity');
 
   // Aba Invest: só as classes abaixo do alvo. `falta` é quanto falta, em % do alvo.
   const aportes = ler('Invest', ['Class', 'Diff', 'Buy Distribution'])
@@ -147,6 +148,7 @@ function montarCarteira(abas) {
     icones: icones,
     plano: [plano.taxa, plano.aporte, plano.meta].every((v) => typeof v === 'number') ? plano : null,
     temVolatilidade: temVolatilidade,
+    temLiquidez: temLiquidez,
     temConta: itens.some((i) => !['Brasil', 'Previdência', 'Sem informação'].includes(i.conta)),
     itens: itens, bens: bens, metas: metas, aportes: aportes, taxas: taxas, avisos: avisos,
     objetivo: objetivo ? cartNumero_(objetivo.CAD) : null,
