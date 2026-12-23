@@ -1,6 +1,6 @@
 // Lê a planilha pela API do Google e junta os ativos do Brasil e do Canadá.
 // A única escrita é a quantidade de um ativo, em gravarQuantidade.
-const ABAS = ['Currencies', 'ETFs', 'Ações', 'FIIs', 'Títulos', 'Savings', 'Group Retirement', 'Other', 'Aggregate', 'Net Worth'];
+const ABAS = ['Currencies', 'ETFs', 'Ações', 'FIIs', 'Títulos', 'Savings', 'Group Retirement', 'Other', 'Aggregate', 'Invest', 'Net Worth'];
 
 async function pedirPlanilha(token, caminho, opcoes = {}) {
   const r = await fetch('https://sheets.googleapis.com/v4/spreadsheets/' + CONFIG.planilha + caminho,
@@ -106,11 +106,16 @@ function montarCarteira(abas) {
   const metas = ler('Aggregate', ['Class', '%', 'Target', 'Diff (CAD)']).filter((l) => l.Class && l.Class !== 'Total')
     .map((l) => ({ classe: l.Class, atual: cartNumero_(l['%']), alvo: cartNumero_(l.Target), diferenca: cartNumero_(l['Diff (CAD)']) }));
 
+  // Aba Invest: só as classes abaixo do alvo. `falta` é quanto falta, em % do alvo.
+  const aportes = ler('Invest', ['Class', 'Diff', 'Buy Distribution'])
+    .map((l) => ({ classe: l.Class, falta: cartNumero_(l.Diff), parte: cartNumero_(l['Buy Distribution']) }))
+    .filter((a) => a.classe && a.parte > 0);
+
   const objetivo = ler('Net Worth', ['Item', 'CAD']).find((l) => l.Item === 'Liquid Target');
 
   return {
     temConta: itens.some((i) => !['Brasil', 'Previdência', 'Sem informação'].includes(i.conta)),
-    itens: itens, bens: bens, metas: metas, taxas: taxas, avisos: avisos,
+    itens: itens, bens: bens, metas: metas, aportes: aportes, taxas: taxas, avisos: avisos,
     objetivo: objetivo ? cartNumero_(objetivo.CAD) : null,
   };
 }

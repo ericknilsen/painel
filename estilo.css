@@ -105,3 +105,5 @@ button:disabled { opacity: .45; cursor: default; }
 #dica { position: fixed; z-index: 1; pointer-events: none; padding: 8px 12px; border-radius: 8px; font-size: 13px;
   white-space: nowrap; font-variant-numeric: tabular-nums; background: var(--ink); color: var(--page); }
 [hidden] { display: none !important; }
+#investir .caixa { padding-top: 14px; }
+#aportes .fatia { grid-template-columns: 132px 1fr 92px; }

@@ -4,7 +4,7 @@ const QUADROS = [['classe', 'Classe'], ['quadro', 'Tipo'], ['instituicao', 'Inst
 // Ordem fixa: cada tipo tem sempre a mesma cor (c1 a c8) na rosca.
 const TIPOS = ['ETFs de ações', 'ETFs de caixa', 'Conta e poupança', 'ETFs de renda fixa', 'Tesouro e CDB',
   'Previdência', 'Ações e FIIs do Brasil', 'Ouro, prata e cripto'];
-const estado = { quadro: 'classe', parte: null, dados: null, visao: 'tipo', pais: 'Tudo', moeda: 'CAD', abertos: new Set(), oculto: false, editando: null, gravado: null,
+const estado = { quadro: 'classe', parte: null, quantia: '1000', dados: null, visao: 'tipo', pais: 'Tudo', moeda: 'CAD', abertos: new Set(), oculto: false, editando: null, gravado: null,
   login: null, erro: null };
 const $ = (id) => document.getElementById(id);
 
@@ -226,6 +226,30 @@ function partesDe(itens, chave) {
   return resto.length ? [...partes, { nome: 'Outros', itens: resto, total: soma(resto), cor: 0, dentro: chave }] : partes;
 }
 
+// Valor em dinheiro. Igual à quantidade, mas em português "1.000" é mil.
+function lerValor(texto) {
+  const n = texto.replace(/\s/g, '');
+  return lerQuantidade(Idioma.atual === 'pt' && /^\d{1,3}(\.\d{3})+$/.test(n) ? n.replace(/\./g, '') : n);
+}
+
+// Como dividir o próximo investimento, na proporção calculada pela aba Invest. A largura toda da barra é 100%.
+function desenharAportes() {
+  const { aportes } = estado.dados;
+  $('investir').hidden = !aportes.length;
+  $('quantia').value = estado.quantia;
+  $('rotuloQuantia').textContent = t('Quanto você tem para investir, em {0}', estado.moeda);
+  const n = lerValor(estado.quantia);
+  $('avisoQuantia').textContent = n === null && estado.quantia.trim() ? t('Digite só o número, por exemplo {0}', fmt(1000, 0)) : '';
+  $('aportes').replaceChildren(...aportes.map((a) => {
+    const i = el('i', 'canada');
+    i.style.width = Math.min(1, a.parte) * 100 + '%';
+    return el('div', 'fatia',
+      el('div', '', el('div', 'nome', termo(a.classe)), el('div', 'sub', a.falta === null ? '' : t('{0} abaixo do alvo', pct(a.falta)))),
+      el('div', 'trilho', i),
+      el('div', '', el('div', 'nome', n === null ? '' : estado.moeda + ' ' + fmt(n * a.parte, 0)), el('div', 'sub', pct(a.parte))));
+  }));
+}
+
 function desenharRosca(itens, total) {
   const svg = (tag, attrs) => {
     const e = document.createElementNS('http://www.w3.org/2000/svg', tag);
@@ -312,6 +336,7 @@ function desenhar() {
   $('rosca').hidden = estado.quadro === 'classe';
   if (estado.quadro === 'classe') desenharAlocacao(itens, total);
   else desenharRosca(itens, total);
+  desenharAportes();
   desenharLista();
 
   const blocos = [el('div', 'bloco', linha(t('Investimentos'), valor(total)),
@@ -378,6 +403,7 @@ $('idioma').onclick = () => {
   if (estado.login) pedirLogin(estado.login);
   if (estado.erro) mostrarErro(estado.erro);
 };
+$('quantia').oninput = () => { estado.quantia = $('quantia').value; desenharAportes(); };
 $('entrar').onclick = () => Login.entrar(false);
 $('ocultar').onclick = () => { estado.oculto = !estado.oculto; if (estado.dados) desenhar(); };
 
