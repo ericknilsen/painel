@@ -500,6 +500,16 @@ function desenhar() {
     linha('1 USD', 'BRL ' + fmt(dolarReal, 4)),
     linha('1 CAD', 'BRL ' + fmt(taxas.BRL, 4)),
     el('p', 'sub', t('Do Google Finance. Pode ter alguns minutos de atraso.'))));
+
+  // MER ponderado pelo valor de cada ETF. BTC e ETH têm MER zero na planilha e ficam fora da média.
+  const comMer = itens.filter((i) => i.cad && typeof i.mer === 'number' && i.mer > 0);
+  if (comMer.length) {
+    const custo = comMer.reduce((s, i) => s + i.cad * i.mer / 100, 0);
+    $('extras').append(el('div', 'bloco', el('div', 'nome', t('Taxas dos ETFs')),
+      linha(t('MER médio'), pct(custo / soma(comMer), 2)),
+      linha(t('Custo aproximado por ano'), valor(custo)),
+      el('p', 'sub', t('Média pelo valor investido em cada ETF. Não inclui cripto nem as taxas da previdência.'))));
+  }
 }
 
 // `partes` é a chave do texto e os valores dele, como em t().
