@@ -360,6 +360,7 @@ document.addEventListener('scroll', () => { $('dica').hidden = true; }, { passiv
 document.documentElement.addEventListener('pointerleave', () => { $('dica').hidden = true; });
 
 $('atualizar').onclick = carregar;
+$('tema').onclick = Tema.trocar;
 $('idioma').onclick = () => {
   Idioma.trocar();
   Idioma.aplicar();

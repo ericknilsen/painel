@@ -5,6 +5,8 @@ const INGLES = {
   'Ocultar': 'Hide',
   'Mostrar': 'Show',
   'Atualizar': 'Refresh',
+  'Mudar para o tema claro': 'Switch to light theme',
+  'Mudar para o tema escuro': 'Switch to dark theme',
   'Lendo…': 'Reading…',
   'Carregando a planilha': 'Loading the sheet',
   'Entrar com Google': 'Sign in with Google',
@@ -119,6 +121,7 @@ const Idioma = {
   aplicar() {
     document.documentElement.lang = Idioma.atual === 'en' ? 'en' : 'pt-BR';
     document.title = t('Minha carteira');
+    Tema.aplicar();
     document.querySelectorAll('[data-t]').forEach((e) => { e.textContent = t(e.dataset.t); });
     document.querySelectorAll('[data-rotulo]').forEach((e) => e.setAttribute('aria-label', t(e.dataset.rotulo)));
     const b = document.getElementById('idioma');
