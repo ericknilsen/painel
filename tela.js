@@ -1,10 +1,10 @@
 const VISOES = [['classe', 'Classe'], ['tipo', 'Tipo'], ['instituicao', 'Instituição'], ['nome', 'Ativo'], ['moeda', 'Moeda']];
 const PAISES = [['Canadá', 'canada'], ['Brasil', 'brasil']];
-const QUADROS = [['classe', 'Por classe'], ['tipo', 'Por tipo']];
-// Ordem fixa: cada tipo tem sempre a mesma cor (c1 a c8) na rosca e nas barras.
+const QUADROS = [['classe', 'Classe'], ['quadro', 'Tipo'], ['instituicao', 'Instituição'], ['conta', 'Conta']];
+// Ordem fixa: cada tipo tem sempre a mesma cor (c1 a c8) na rosca.
 const TIPOS = ['ETFs de ações', 'ETFs de caixa', 'Conta e poupança', 'ETFs de renda fixa', 'Tesouro e CDB',
   'Previdência', 'Ações e FIIs do Brasil', 'Ouro, prata e cripto'];
-const estado = { quadro: 'classe', dados: null, visao: 'tipo', pais: 'Tudo', moeda: 'CAD', abertos: new Set(), oculto: false, editando: null, gravado: null,
+const estado = { quadro: 'classe', parte: null, dados: null, visao: 'tipo', pais: 'Tudo', moeda: 'CAD', abertos: new Set(), oculto: false, editando: null, gravado: null,
   login: null, erro: null };
 const $ = (id) => document.getElementById(id);
 
@@ -45,7 +45,8 @@ function botoes(id, opcoes, chave) {
     b.setAttribute('aria-pressed', estado[chave] === k);
     b.onclick = () => {
       estado[chave] = k;
-      if (chave !== 'quadro') estado.editando = estado.gravado = null;
+      if (chave === 'quadro') estado.parte = null;
+      else estado.editando = estado.gravado = null;
       if (chave !== 'moeda' && chave !== 'quadro') estado.abertos.clear();
       desenhar();
     };
@@ -215,50 +216,57 @@ function desenharAlocacao(itens, total) {
   }));
 }
 
-function rosca(partes, total) {
+// Partes da rosca na visão escolhida. A cor segue a ordem alfabética (ou a de TIPOS), não o valor,
+// para não trocar quando os preços mudam. São 8 cores: passando disso, as menores viram "Outros".
+function partesDe(itens, chave) {
+  const grupos = agrupar(itens, chave).filter((g) => g.total > 0);
+  const resto = grupos.length > 8 ? grupos.splice(7).flatMap((g) => g.itens) : [];
+  const ordem = chave === 'quadro' ? TIPOS : grupos.map((g) => g.nome).sort((a, b) => a.localeCompare(b, 'pt'));
+  const partes = grupos.map((g) => ({ ...g, cor: ordem.indexOf(g.nome) + 1, dentro: chave === 'quadro' ? 'instituicao' : 'quadro' }));
+  return resto.length ? [...partes, { nome: 'Outros', itens: resto, total: soma(resto), cor: 0, dentro: chave }] : partes;
+}
+
+function desenharRosca(itens, total) {
   const svg = (tag, attrs) => {
     const e = document.createElementNS('http://www.w3.org/2000/svg', tag);
     Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v));
     return e;
   };
-  const s = svg('svg', { viewBox: '0 0 180 180', class: 'rosca', 'aria-hidden': 'true' });
+  const nomeDe = (p) => termo(t(p.nome));
+  const partes = partesDe(itens, estado.quadro);
+  const aberta = partes.find((p) => p.nome === estado.parte);
+  const abrir = (p, k) => {
+    estado.parte = p === aberta ? null : p.nome;
+    desenhar();
+    $('rosca').querySelectorAll('.parte')[k].focus({ preventScroll: true });
+  };
+
+  const s = svg('svg', { viewBox: '0 0 180 180', 'aria-hidden': 'true' });
   let inicio = 0;
-  partes.forEach((p) => {
+  [...partes].sort((a, b) => (a.cor || 9) - (b.cor || 9)).forEach((p) => {
     const tam = parte(p.total, total) * 100;
-    const arco = svg('circle', { cx: 90, cy: 90, r: 72, pathLength: 100, class: 'c' + p.cor,
+    const arco = svg('circle', { cx: 90, cy: 90, r: 74, pathLength: 100, class: 'c' + p.cor + (aberta && p !== aberta ? ' apagado' : ''),
       'stroke-dasharray': Math.max(0.3, tam - 0.5) + ' 100', 'stroke-dashoffset': -inicio, transform: 'rotate(-90 90 90)' });
-    arco.dataset.dica = termo(p.nome) + '\n' + valor(p.total) + ' · ' + pct(parte(p.total, total));
+    arco.dataset.dica = nomeDe(p) + '\n' + valor(p.total) + ' · ' + pct(parte(p.total, total));
+    arco.onclick = () => abrir(p, partes.indexOf(p));
     s.append(arco);
     inicio += tam;
   });
-  return s;
-}
+  const centro = el('div', 'centro', el('div', 'nome', aberta ? pct(parte(aberta.total, total)) : valor(total)),
+    el('div', 'sub', aberta ? nomeDe(aberta) : t('Total')));
 
-const porTipo = (itens) => TIPOS.map((nome, k) => ({ nome, cor: k + 1, total: soma(itens.filter((i) => i.quadro === nome)) }))
-  .filter((p) => p.total > 0);
-
-// Uma barra por conta ou instituição, dividida pelas cores da rosca. A largura toda é a carteira inteira.
-function barrasPor(titulo, itens, chave, total) {
-  return [el('h3', '', t(titulo)), ...agrupar(itens, chave).filter((g) => g.total > 0).map((g) => {
-    const trilho = el('div', 'trilho');
-    porTipo(g.itens).forEach((p) => {
-      const i = el('i', 'c' + p.cor);
-      i.style.width = parte(p.total, total) * 100 + '%';
-      i.dataset.dica = termo(p.nome) + '\n' + valor(p.total) + ' · ' + pct(parte(p.total, total));
-      trilho.append(i);
-    });
-    return el('div', 'medida', linha(termo(t(g.nome)), valor(g.total) + ' · ' + pct(parte(g.total, total))), trilho);
-  })];
-}
-
-function desenharResumos(itens, total) {
-  const partes = porTipo(itens);
-  $('rosca').replaceChildren(el('h3', '', t('Por tipo')), rosca(partes, total),
-    ...[...partes].sort((a, b) => b.total - a.total).map((p) => linha(
-      el('span', '', el('span', 'ponto c' + p.cor), termo(p.nome)), pct(parte(p.total, total)), 'legenda')));
-  $('porConta').hidden = !estado.dados.temConta;
-  $('porConta').replaceChildren(...barrasPor('Por conta', itens, 'conta', total));
-  $('porInstituicao').replaceChildren(...barrasPor('Por instituição', itens, 'instituicao', total));
+  const lista = el('div', '', ...partes.map((p, k) => {
+    const cab = el('button', 'parte', el('span', 'ponto c' + p.cor), el('span', '', nomeDe(p)),
+      el('span', '', valor(p.total)), el('span', 'nome', pct(parte(p.total, total))));
+    cab.type = 'button';
+    cab.setAttribute('aria-expanded', p === aberta);
+    cab.onclick = () => abrir(p, k);
+    if (p !== aberta) return cab;
+    return el('div', '', cab, el('div', 'dentro', el('p', 'sub', t('Composição, em % de {0}', nomeDe(p))),
+      ...agrupar(p.itens, p.dentro).filter((g) => g.total > 0)
+        .map((g) => linha(nomeDe(g), valor(g.total) + ' · ' + pct(parte(g.total, p.total))))));
+  }));
+  $('rosca').replaceChildren(el('div', 'anel', s, centro), lista);
 }
 
 // Caixinha com o valor, para tudo que tem data-dica: ao passar o mouse ou ao tocar.
@@ -298,11 +306,12 @@ function desenhar() {
     return linha(el('span', '', el('span', 'ponto ' + classe), t(pais)), valor(v) + ' · ' + pct(parte(v, total)));
   })));
 
-  botoes('quadros', QUADROS, 'quadro');
+  if (estado.quadro === 'conta' && !estado.dados.temConta) estado.quadro = 'classe';
+  botoes('quadros', QUADROS.filter(([k]) => k !== 'conta' || estado.dados.temConta), 'quadro');
   $('alocacao').hidden = estado.quadro !== 'classe';
-  $('resumos').hidden = estado.quadro !== 'tipo';
-  desenharAlocacao(itens, total);
-  desenharResumos(itens, total);
+  $('rosca').hidden = estado.quadro === 'classe';
+  if (estado.quadro === 'classe') desenharAlocacao(itens, total);
+  else desenharRosca(itens, total);
   desenharLista();
 
   const blocos = [el('div', 'bloco', linha(t('Investimentos'), valor(total)),
