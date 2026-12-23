@@ -550,14 +550,12 @@ function desenhar() {
   desenharAposentadoria(total);
   desenharLista();
 
-  const blocos = [el('div', 'bloco', linha(t('Investimentos'), valor(total)),
+  const patrimonio = el('div', 'bloco', el('div', 'nome', t('Patrimônio')), linha(t('Investimentos'), valor(total)),
     ...bens.map((b) => linha(t('{0} (sua parte)', termo(b.nome)), valor(b.cad))),
-    linha(t('Total'), valor(total + soma(bens)), 'nome'))];
-  if (objetivo) blocos.push(el('div', 'bloco', ...progresso(total, objetivo)));
-  $('patrimonio').replaceChildren(...blocos);
+    linha(t('Total'), valor(total + soma(bens)), 'nome'));
 
   const { taxas, dolarReal } = estado.dados;
-  $('extras').replaceChildren(el('div', 'bloco', el('div', 'nome', t('Conversão de moeda')),
+  $('extras').replaceChildren(patrimonio, el('div', 'bloco', el('div', 'nome', t('Conversão de moeda')),
     linha('1 USD → CAD', dinheiro(1 / taxas.USD, 'CAD', 4)),
     linha('1 USD → BRL', dinheiro(dolarReal, 'BRL', 4)),
     linha('1 CAD → BRL', dinheiro(taxas.BRL, 'BRL', 4)),
