@@ -232,21 +232,44 @@ function lerValor(texto) {
   return lerQuantidade(Idioma.atual === 'pt' && /^\d{1,3}(\.\d{3})+$/.test(n) ? n.replace(/\./g, '') : n);
 }
 
-// Como dividir o próximo investimento, na proporção calculada pela aba Invest. A largura toda da barra é 100%.
+// Divide `cad` na proporção da aba Invest sem passar do que falta para o alvo de cada classe.
+// O que uma classe não usa vai para as outras; `sobra` é o que resta com todas no alvo.
+function dividirAporte(aportes, cad) {
+  const limites = new Map(estado.dados.metas.map((m) => [m.classe, m.diferenca]));
+  const partes = aportes.map((a) => ({ ...a, limite: limites.get(a.classe) ?? Infinity, cad: 0, cheia: false }));
+  let sobra = cad;
+  for (;;) {
+    const abertas = partes.filter((p) => !p.cheia);
+    const pesos = abertas.reduce((s, p) => s + p.parte, 0);
+    const cheias = abertas.filter((p) => sobra * p.parte / pesos >= p.limite);
+    if (!cheias.length) {
+      abertas.forEach((p) => { p.cad = sobra * p.parte / pesos; });
+      return { partes, sobra: abertas.length ? 0 : sobra };
+    }
+    cheias.forEach((p) => { p.cheia = true; p.cad = Math.max(0, p.limite); });
+    sobra -= soma(cheias);
+  }
+}
+
+// Como dividir o próximo investimento. A largura toda da barra é 100%.
 function desenharAportes() {
   const { aportes } = estado.dados;
   $('investir').hidden = !aportes.length;
   $('quantia').value = estado.quantia;
   $('rotuloQuantia').textContent = t('Quanto você tem para investir, em {0}', estado.moeda);
   const n = lerValor(estado.quantia);
-  $('avisoQuantia').textContent = n === null && estado.quantia.trim() ? t('Digite só o número, por exemplo {0}', fmt(1000, 0)) : '';
-  $('aportes').replaceChildren(...aportes.map((a) => {
+  const taxa = estado.dados.taxas[estado.moeda];
+  const { partes, sobra } = n ? dividirAporte(aportes, n / taxa) : { partes: aportes, sobra: 0 };
+  $('avisoQuantia').textContent = n === null && estado.quantia.trim() ? t('Digite só o número, por exemplo {0}', fmt(1000, 0))
+    : sobra * taxa >= 0.5 ? t('Todas chegam ao alvo e sobram {0}.', estado.moeda + ' ' + fmt(sobra * taxa, 0)) : '';
+  $('aportes').replaceChildren(...partes.map((a) => {
+    const fracao = n ? a.cad * taxa / n : a.parte;
     const i = el('i', 'canada');
-    i.style.width = Math.min(1, a.parte) * 100 + '%';
+    i.style.width = Math.min(1, fracao) * 100 + '%';
     return el('div', 'fatia',
-      el('div', '', el('div', 'nome', termo(a.classe)), el('div', 'sub', a.falta === null ? '' : t('{0} abaixo do alvo', pct(a.falta)))),
+      el('div', '', el('div', 'nome', termo(a.classe)), el('div', 'sub', a.cheia ? t('chega ao alvo') : a.falta === null ? '' : t('{0} abaixo do alvo', pct(a.falta)))),
       el('div', 'trilho', i),
-      el('div', '', el('div', 'nome', n === null ? '' : estado.moeda + ' ' + fmt(n * a.parte, 0)), el('div', 'sub', pct(a.parte))));
+      el('div', '', el('div', 'nome', n === null ? '' : estado.moeda + ' ' + fmt(n && a.cad * taxa, 0)), el('div', 'sub', pct(fracao))));
   }));
 }
 

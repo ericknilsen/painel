@@ -20,6 +20,8 @@ const INGLES = {
   'Composição, em % de {0}': 'Breakdown, as % of {0}',
   'Próximo investimento': 'Next investment',
   'Quanto você tem para investir, em {0}': 'How much you have to invest, in {0}',
+  'chega ao alvo': 'reaches target',
+  'Todas chegam ao alvo e sobram {0}.': 'All reach their targets, with {0} left over.',
   '{0} abaixo do alvo': '{0} below target',
   'Canadá e Brasil': 'Canada and Brazil',
   'Onde está o dinheiro': 'Where the money is',
