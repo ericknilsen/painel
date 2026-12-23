@@ -4,7 +4,7 @@ const QUADROS = [['classe', 'Classe'], ['quadro', 'Tipo'], ['instituicao', 'Inst
 // Ordem fixa: cada tipo tem sempre a mesma cor (c1 a c8) na rosca.
 const TIPOS = ['ETFs de ações', 'ETFs de caixa', 'Conta e poupança', 'ETFs de renda fixa', 'Tesouro e CDB',
   'Previdência', 'Ações e FIIs do Brasil', 'Ouro, prata e cripto'];
-const estado = { quadro: 'classe', parte: null, quantia: '1000', aporte: null, opcao: null, simulado: {}, dados: null, visao: 'tipo', pais: 'Tudo', moeda: 'CAD', abertos: new Set(), oculto: false, editando: null, gravado: null,
+const estado = { quadro: 'classe', parte: null, quantia: '1000', aporte: null, opcao: null, simulado: {}, busca: '', dados: null, visao: 'tipo', pais: 'Tudo', moeda: 'CAD', abertos: new Set(), oculto: false, editando: null, gravado: null,
   login: null, erro: null };
 const $ = (id) => document.getElementById(id);
 
@@ -168,17 +168,35 @@ function edicao(item, compra = false) {
   return [el('div', 'gravado', aviso, desfazer), abrir];
 }
 
+const simples = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toUpperCase();
+
+// Ativos com o texto no ticker: primeiro o igual, depois os que começam com ele, depois os outros.
+function buscar(texto) {
+  const b = simples(texto);
+  const ordem = (g) => (simples(g.nome) === b ? 0 : simples(g.nome).startsWith(b) ? 1 : 2);
+  return agrupar(estado.dados.itens.filter((i) => simples(i.nome).includes(b)), 'nome').sort((x, y) => ordem(x) - ordem(y));
+}
+
+// Durante a busca, vale a carteira toda: os filtros de país e de grupo somem.
 function desenharLista() {
-  const itens = estado.dados.itens.filter((i) => estado.pais === 'Tudo' || i.pais === estado.pais);
+  const busca = estado.busca.trim();
+  const visao = busca ? 'nome' : estado.visao;
+  $('busca').placeholder = t('Buscar pelo ticker, por exemplo {0}', 'VT');
+  $('filtro').hidden = $('visoes').parentElement.hidden = Boolean(busca);
+  const itens = estado.dados.itens.filter((i) => busca || estado.pais === 'Tudo' || i.pais === estado.pais);
   const total = soma(itens);
-  const grupos = agrupar(itens, estado.visao);
-  const maior = grupos.length ? grupos[0].total : 0;
+  const grupos = busca ? buscar(busca) : agrupar(itens, visao);
+  const maior = Math.max(0, ...grupos.map((g) => g.total));
+  if (busca && !grupos.length) {
+    $('lista').replaceChildren(el('p', 'sub bloco', t('Nenhum ativo com “{0}” no ticker', busca)));
+    return;
+  }
   $('lista').replaceChildren(...grupos.map((g) => {
     const aberto = estado.abertos.has(g.nome);
     const cab = el('button', 'cab',
-      linha(estado.visao === 'nome' ? g.nome : termo(t(g.nome)), pct(parte(g.total, total)), 'nome'),
+      linha(visao === 'nome' ? g.nome : termo(t(g.nome)), pct(parte(g.total, total)), 'nome'),
       barra(g.itens, maior),
-      linha(estado.visao === 'nome' ? termo(g.itens[0].descricao)
+      linha(visao === 'nome' ? termo(g.itens[0].descricao)
         : t(g.itens.length === 1 ? '{0} posição' : '{0} posições', g.itens.length),
         valor(g.total), 'sub'));
     cab.type = 'button';
@@ -516,6 +534,15 @@ $('idioma').onclick = () => {
   if (estado.erro) mostrarErro(estado.erro);
 };
 $('quantia').oninput = () => { estado.quantia = $('quantia').value; desenharAportes(); };
+$('busca').oninput = () => {
+  estado.busca = $('busca').value;
+  estado.editando = estado.gravado = null;
+  // Já abre o ativo quando só sobra um ou o ticker está completo.
+  const achados = estado.busca.trim() ? buscar(estado.busca) : [];
+  const abrir = achados.length === 1 ? achados : achados.filter((g) => simples(g.nome) === simples(estado.busca));
+  estado.abertos = new Set(abrir.map((g) => g.nome));
+  desenharLista();
+};
 [['aporteQuinzenal', 'aporte'], ['rendimento', 'taxa']].forEach(([id, chave]) => {
   $(id).oninput = () => { estado.simulado[chave] = $(id).value; desenharAposentadoria(soma(estado.dados.itens)); };
 });
