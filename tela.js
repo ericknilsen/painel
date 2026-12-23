@@ -504,6 +504,14 @@ function mostrarDica(e) {
   d.style.top = (acima < 8 ? e.clientY + 20 : acima) + 'px';
 }
 
+// Quanto do objetivo de investimentos já foi alcançado.
+function progresso(total, objetivo) {
+  const i = el('i', 'destaque');
+  i.style.width = Math.min(1, total / objetivo) * 100 + '%';
+  return [linha(t('Objetivo de investimentos'), pct(total / objetivo), 'nome'), el('div', 'trilho', i),
+    linha(t('Faltam {0}', valor(Math.max(0, objetivo - total))), valor(objetivo), 'sub')];
+}
+
 function desenhar() {
   $('dica').hidden = true;
   const { itens, bens, objetivo, avisos } = estado.dados;
@@ -511,6 +519,7 @@ function desenhar() {
   $('conteudo').hidden = false;
   $('ocultar').textContent = t(estado.oculto ? 'Mostrar' : 'Ocultar');
   $('total').textContent = valor(total);
+  $('meta').replaceChildren(...(objetivo ? progresso(total, objetivo) : []));
   $('resumo').textContent = ''; // só para carregamento, login e erros
 
   const semValor = itens.filter((i) => i.cad === null).map((i) => i.nome);
@@ -544,14 +553,7 @@ function desenhar() {
   const blocos = [el('div', 'bloco', linha(t('Investimentos'), valor(total)),
     ...bens.map((b) => linha(t('{0} (sua parte)', termo(b.nome)), valor(b.cad))),
     linha(t('Total'), valor(total + soma(bens)), 'nome'))];
-  if (objetivo) {
-    const trilho = el('div', 'trilho');
-    const i = el('i', 'destaque');
-    i.style.width = Math.min(1, total / objetivo) * 100 + '%';
-    trilho.append(i);
-    blocos.push(el('div', 'bloco', linha(t('Objetivo de investimentos'), pct(total / objetivo), 'nome'), trilho,
-      linha(t('Faltam {0}', valor(Math.max(0, objetivo - total))), valor(objetivo), 'sub')));
-  }
+  if (objetivo) blocos.push(el('div', 'bloco', ...progresso(total, objetivo)));
   $('patrimonio').replaceChildren(...blocos);
 
   const { taxas, dolarReal } = estado.dados;
@@ -582,6 +584,7 @@ function mostrarErro(partes) {
 function pedirLogin(mensagem) {
   estado.login = mensagem;
   $('total').textContent = '';
+  $('meta').replaceChildren();
   $('resumo').textContent = t(mensagem);
   $('avisos').replaceChildren();
   $('conteudo').hidden = $('ocultar').hidden = $('atualizar').hidden = true;
