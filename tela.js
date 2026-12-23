@@ -587,11 +587,16 @@ function desenhar() {
     linha(t('Total'), valor(total + soma(bens)), 'nome'));
 
   const { taxas, dolarReal } = estado.dados;
-  $('extras').replaceChildren(patrimonio, el('div', 'bloco', el('div', 'nome', t('Conversão de moeda')),
+  // Ativos com quantidade: ficam fora contas, poupança e previdência. O mesmo ativo em duas contas são duas posições.
+  const posicoes = itens.filter((i) => i.quantidade > 0);
+  const contagem = el('div', 'bloco', el('div', 'nome', t('Ativos na carteira')),
+    linha(t('Ativos diferentes'), fmt(new Set(posicoes.map((i) => i.nome)).size, 0)),
+    linha(t('Posições em todas as contas'), fmt(posicoes.length, 0)));
+
+  $('extras').replaceChildren(patrimonio, contagem, el('div', 'bloco', el('div', 'nome', t('Conversão de moeda')),
     linha('1 USD → CAD', dinheiro(1 / taxas.USD, 'CAD', 4)),
     linha('1 USD → BRL', dinheiro(dolarReal, 'BRL', 4)),
-    linha('1 CAD → BRL', dinheiro(taxas.BRL, 'BRL', 4)),
-    el('p', 'sub', t('Do Google Finance. Pode ter alguns minutos de atraso.'))));
+    linha('1 CAD → BRL', dinheiro(taxas.BRL, 'BRL', 4))));
 
   // MER ponderado pelo valor de cada ETF. BTC e ETH têm MER zero na planilha e ficam fora da média.
   const comMer = itens.filter((i) => i.cad && typeof i.mer === 'number' && i.mer > 0);
@@ -599,8 +604,7 @@ function desenhar() {
     const custo = comMer.reduce((s, i) => s + i.cad * i.mer / 100, 0);
     $('extras').append(el('div', 'bloco', el('div', 'nome', t('Taxas dos ETFs')),
       linha(t('MER médio'), pct(custo / soma(comMer), 2)),
-      linha(t('Custo aproximado por ano'), valor(custo)),
-      el('p', 'sub', t('Média pelo valor investido em cada ETF. Não inclui cripto nem as taxas da previdência.'))));
+      linha(t('Custo aproximado por ano'), valor(custo))));
   }
 }
 
