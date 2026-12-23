@@ -95,8 +95,10 @@ function montarCarteira(abas) {
   // "Quantidate" está escrito assim na planilha.
   ler('Ações', ['Ticket', 'Empresa', 'Quantidate', 'Total', 'Broker']).filter((l) => l.Ticket)
     .forEach((l) => brasil(l, 'Ações', 'Emerging', l.Ticket, l.Empresa, 'Quantidate', ['Ticket', 'Empresa']));
-  ler('FIIs', ['Ticket', 'Segmento', 'Quantidade', 'Total', 'Broker']).filter((l) => l.Ticket)
-    .forEach((l) => brasil(l, 'FIIs', 'Emerging', l.Ticket, l.Segmento, 'Quantidade', ['Ticket', 'Broker']));
+  // Sem a coluna Descrição, mostra o segmento.
+  const comDescricao = (abas.FIIs || []).some((l) => l.map(cartTexto_).includes('Descrição')) ? ['Descrição'] : [];
+  ler('FIIs', ['Ticket', 'Segmento', 'Quantidade', 'Total', 'Broker', ...comDescricao]).filter((l) => l.Ticket)
+    .forEach((l) => brasil(l, 'FIIs', 'Emerging', l.Ticket, l['Descrição'] || l.Segmento, 'Quantidade', ['Ticket', 'Broker']));
   ler('Títulos', ['Tipo', 'Título', 'Quantidade', 'Total', 'Broker']).filter((l) => l['Título'])
     .forEach((l) => brasil(l, 'Renda fixa', 'Bond', l['Título'], l.Tipo, 'Quantidade', ['Título', 'Broker']));
 

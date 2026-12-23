@@ -220,12 +220,18 @@ function desenharLista() {
     const grupo = el('div', 'grupo', cab);
     if (aberto) {
       grupo.append(el('div', 'itens', ...[...g.itens].sort((a, b) => (b.cad || 0) - (a.cad || 0)).map((i) => {
-        const detalhe = i.quantidade === null || i.preco === null ? termo(i.descricao)
+        const detalhe = i.quantidade === null || i.preco === null ? ''
           : (estado.oculto ? '••••' : qtd(i.quantidade)) +
             ' × ' + dinheiro(i.preco, i.moeda, 2);
         const conta = ['Brasil', 'Previdência', 'Sem informação'].includes(i.conta) ? '' : i.conta;
-        const nome = [i.nome, ![i.nome, 'Sem informação'].includes(i.instituicao) && i.instituicao, conta].filter(Boolean).join(' · ');
-        return el('div', 'item', linha(visao === 'instituicao' ? nome : comIcone(i.instituicao, nome), valor(i.cad)), linha(detalhe, pct(parte(i.cad || 0, total), 2), 'sub'), ...edicao(i));
+        const instituicao = ![i.nome, 'Sem informação'].includes(i.instituicao) && i.instituicao;
+        // Por ativo, o cabeçalho do grupo já traz o ticker e a descrição.
+        const porAtivo = visao === 'nome';
+        const nome = porAtivo ? [instituicao || i.nome, conta].filter(Boolean).join(' · ') : i.nome;
+        const sobre = porAtivo ? '' : [termo(i.descricao), conta, visao !== 'instituicao' && instituicao].filter(Boolean).join(' · ');
+        const fatia = pct(parte(i.cad || 0, total), 2);
+        return el('div', 'item', linha(visao === 'instituicao' ? nome : comIcone(i.instituicao, nome), valor(i.cad), 'nome'),
+          ...(sobre && detalhe ? [el('div', 'sub', sobre)] : []), linha(detalhe || sobre, fatia, 'sub'), ...edicao(i));
       })));
     }
     return grupo;

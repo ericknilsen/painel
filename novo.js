@@ -17,10 +17,10 @@ const TIPOS_NOVOS = {
   },
   fii: {
     aba: 'FIIs', rotulo: 'FII', simbolo: (ticker) => ticker, moeda: 'BRL',
-    colunas: ['Ticket', 'Segmento', 'Tipo', 'Ajustado', 'Quantidade', 'Total', 'Proporção', 'Objetivo', 'Diff', 'Buy Rank', 'Broker'],
+    colunas: ['Ticket', 'Segmento', 'Tipo', 'Ajustado', 'Quantidade', 'Total', 'Proporção', 'Objetivo', 'Diff', 'Buy Rank', 'Broker', 'Descrição'],
     confere: [0, 4, 10],
-    linha: (d, r) => [d.ticker, d.descricao, '', 1, d.quantidade, f_(`=E${r}*GOOGLEFINANCE(A${r})`), f_(`=F${r}/SUM(F:F)`),
-      f_(`=D${r}/SUM(D:D)`), f_(`=H${r}-G${r}`), f_(`=RANK(I${r};I:I)`), d.instituicao],
+    linha: (d, r) => [d.ticker, '', '', 1, d.quantidade, f_(`=E${r}*GOOGLEFINANCE(A${r})`), f_(`=F${r}/SUM(F:F)`),
+      f_(`=D${r}/SUM(D:D)`), f_(`=H${r}-G${r}`), f_(`=RANK(I${r};I:I)`), d.instituicao, d.descricao],
   },
 };
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -104,7 +104,7 @@ function abrirNovo() {
   ticker.setAttribute('autocapitalize', 'characters');
   ticker.spellcheck = false;
   const quantidade = entrada('12', 'decimal');
-  const descricao = entrada('S&P 500');
+  const descricao = entrada('Vanguard S&P 500 ETF');
   const classe = escolha(metas.map((m) => m.classe).filter((c) => c !== 'Group Retirement').map((c) => [c, termo(c)]), 'Escolha');
   const moeda = escolha(['CAD', 'USD', 'BRL'].map((m) => [m, m]), 'Escolha');
   const conta = escolha(semRepetir(['RRSP', 'TFSA', 'Non-registered', ...itens.map((i) => i.conta).filter((c) => !['Brasil', 'Previdência', 'Sem informação'].includes(c))]).map((c) => [c, c]), 'Escolha');
@@ -195,7 +195,7 @@ function abrirNovo() {
   };
   ticker.oninput = limpar;
   ticker.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); consultar(); } };
-  tipo.onchange = () => { ticker.placeholder = { etf: 'VOO', acao: 'PETR4', fii: 'HGLG11' }[tipo.value]; descricao.placeholder = { etf: 'S&P 500', acao: 'Petrobras', fii: 'LOGÍSTICO' }[tipo.value]; limpar(); };
+  tipo.onchange = () => { ticker.placeholder = { etf: 'VOO', acao: 'PETR4', fii: 'HGLG11' }[tipo.value]; descricao.placeholder = { etf: 'Vanguard S&P 500 ETF', acao: 'Petrobras', fii: 'Pátria Log' }[tipo.value]; limpar(); };
   [quantidade, mer].forEach((e) => { e.oninput = atualizar; });
   [classe, moeda, conta, instituicao].forEach((e) => { e.onchange = atualizar; });
 
