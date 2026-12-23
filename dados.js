@@ -143,9 +143,12 @@ function montarCarteira(abas) {
   // Aba Icons, opcional: um PNG pequeno em base64 por instituição.
   const icones = new Map((abas.Icons ? ler('Icons', ['Institution', 'Icon']) : [])
     .filter((l) => /^iVBORw0KGgo[A-Za-z0-9+/]+=*$/.test(l.Icon)).map((l) => [l.Institution, 'data:image/png;base64,' + l.Icon]));
+  // Coluna Color, opcional: a cor da fatia de cada instituição, como #820AD1.
+  const temCor = (abas.Icons || []).some((l) => l.map(cartTexto_).includes('Color'));
+  const cores = new Map((temCor ? ler('Icons', ['Institution', 'Color']) : []).filter((l) => /^#[0-9a-f]{6}$/i.test(l.Color)).map((l) => [l.Institution, l.Color]));
 
   return {
-    icones: icones,
+    icones: icones, cores: cores,
     plano: [plano.taxa, plano.aporte, plano.meta].every((v) => typeof v === 'number') ? plano : null,
     temVolatilidade: temVolatilidade,
     temLiquidez: temLiquidez,

@@ -81,6 +81,8 @@ button:disabled { opacity: .45; cursor: default; }
 :root[data-tema=escuro] .c6 { --cor: #0aac23; }
 :root[data-tema=escuro] .c7 { --cor: #9887ef; }
 :root[data-tema=escuro] .c8 { --cor: #eb6263; }
+.anel .daMarca { --cor: var(--marca); }
+:root[data-tema=escuro] .anel .daMarca { --cor: color-mix(in oklab, var(--marca) 78%, white); }
 .ponto[class*=" c"]:not(.canada) { background: var(--cor); }
 .abas { margin-bottom: 12px; overflow-x: auto; scrollbar-width: none; }
 .rosca { display: grid; gap: 12px; align-items: start; padding: 16px; }

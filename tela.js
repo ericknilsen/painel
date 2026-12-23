@@ -394,6 +394,11 @@ function desenharRosca(itens, total) {
     const tam = parte(p.total, total) * 100;
     const arco = svg('circle', { cx: meio, cy: meio, r: icones ? 68 : 74, pathLength: 100, class: 'c' + p.cor + (aberta && p !== aberta ? ' apagado' : ''),
       'stroke-dasharray': Math.max(0.3, tam - 0.5) + ' 100', 'stroke-dashoffset': -inicio, transform: `rotate(-90 ${meio} ${meio})` });
+    const cor = icones && estado.dados.cores.get(p.nome);
+    if (cor) {
+      arco.classList.add('daMarca');
+      arco.style.setProperty('--marca', cor);
+    }
     const marcas = [arco];
     if (posicoes.has(p)) {
       const angulo = (posicoes.get(p) / 100) * 2 * Math.PI;
