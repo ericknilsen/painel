@@ -12,9 +12,11 @@ const $ = (id) => document.getElementById(id);
 
 const fmt = (n, casas) => n.toLocaleString(Idioma.local(), { minimumFractionDigits: casas, maximumFractionDigits: casas });
 const pct = (n, casas = 1) => fmt(n * 100, casas) + '%';
+// $ para dólar canadense e americano, R$ para real. O espaço não quebra a linha.
+const dinheiro = (n, moeda, casas = 0) => ({ BRL: 'R$', CAD: '$', USD: '$' }[moeda] || moeda) + (Idioma.atual === 'en' ? '' : '\u00a0') + fmt(n, casas);
 // Recebe CAD e mostra na moeda escolhida.
 const valor = (cad) => cad === null ? t('sem valor') : estado.oculto ? '••••'
-  : estado.moeda + ' ' + fmt(cad * estado.dados.taxas[estado.moeda], 0);
+  : valorVisivel(cad);
 const soma = (lista) => lista.reduce((s, i) => s + (i.cad || 0), 0);
 const parte = (a, b) => (b ? a / b : 0);
 
@@ -94,7 +96,7 @@ function botao(rotulo, classe, acao) {
 
 // O que se edita: a quantidade do ativo ou, nas contas e na previdência, o saldo na moeda da conta.
 const atualDe = (i) => (i.quantidade === null ? i.saldo : i.quantidade);
-const mostrar = (i, n) => (i.quantidade === null ? i.moeda + ' ' + fmt(n, 2) : qtd(n));
+const mostrar = (i, n) => (i.quantidade === null ? dinheiro(n, i.moeda, 2) : qtd(n));
 
 async function gravar(item, para, chave) {
   const token = Login.token();
@@ -219,7 +221,7 @@ function desenharLista() {
       grupo.append(el('div', 'itens', ...[...g.itens].sort((a, b) => (b.cad || 0) - (a.cad || 0)).map((i) => {
         const detalhe = i.quantidade === null || i.preco === null ? termo(i.descricao)
           : (estado.oculto ? '••••' : qtd(i.quantidade)) +
-            ' × ' + i.moeda + ' ' + fmt(i.preco, 2);
+            ' × ' + dinheiro(i.preco, i.moeda, 2);
         const conta = ['Brasil', 'Previdência', 'Sem informação'].includes(i.conta) ? '' : i.conta;
         const nome = [i.nome, ![i.nome, 'Sem informação'].includes(i.instituicao) && i.instituicao, conta].filter(Boolean).join(' · ');
         return el('div', 'item', linha(visao === 'instituicao' ? nome : comIcone(i.instituicao, nome), valor(i.cad)), linha(detalhe, pct(parte(i.cad || 0, total), 2), 'sub'), ...edicao(i));
@@ -302,7 +304,7 @@ function opcoesDe(classe, cad) {
     const aberto = estado.opcao === g.nome;
     const cab = el('button', 'ativo',
       linha(g.nome, cad ? '≈ ' + unidades.toLocaleString(Idioma.local(), unidades < 1 ? { maximumSignificantDigits: 3 } : { maximumFractionDigits: 2 }) : '', 'nome'),
-      linha(termo(i.descricao), i.moeda + ' ' + fmt(i.preco, 2) + (typeof i.mer === 'number' && i.mer ? ' · MER ' + pct(i.mer / 100, 2) : ''), 'sub'));
+      linha(termo(i.descricao), dinheiro(i.preco, i.moeda, 2) + (typeof i.mer === 'number' && i.mer ? ' · MER ' + pct(i.mer / 100, 2) : ''), 'sub'));
     cab.type = 'button';
     cab.setAttribute('aria-expanded', aberto);
     cab.onclick = () => { estado.opcao = aberto ? null : g.nome; estado.editando = estado.gravado = null; desenharAportes(); focar('.ativo[data-nome="' + CSS.escape(g.nome) + '"]'); };
@@ -312,7 +314,7 @@ function opcoesDe(classe, cad) {
         t('tem {0}', estado.oculto ? '••••' : qtd(x.quantidade))), ...edicao(x, true))) : []));
   }));
 }
-const valorVisivel = (cad) => estado.moeda + ' ' + fmt(cad * estado.dados.taxas[estado.moeda], 0);
+const valorVisivel = (cad) => dinheiro(cad * estado.dados.taxas[estado.moeda], estado.moeda);
 const focar = (seletor) => { const e = $('aportes').querySelector(seletor); if (e) e.focus({ preventScroll: true }); };
 
 // Como dividir o próximo investimento. A largura toda da barra é 100%.
@@ -325,7 +327,7 @@ function desenharAportes() {
   const taxa = estado.dados.taxas[estado.moeda];
   const { partes, sobra } = n ? dividirAporte(aportes, n / taxa) : { partes: aportes, sobra: 0 };
   $('avisoQuantia').textContent = n === null && estado.quantia.trim() ? t('Digite só o número, por exemplo {0}', fmt(1000, 0))
-    : sobra * taxa >= 0.5 ? t('Todas chegam ao alvo e sobram {0}.', estado.moeda + ' ' + fmt(sobra * taxa, 0)) : '';
+    : sobra * taxa >= 0.5 ? t('Todas chegam ao alvo e sobram {0}.', dinheiro(sobra * taxa, estado.moeda)) : '';
   $('aportes').replaceChildren(...partes.map((a) => {
     const fracao = n ? a.cad * taxa / n : a.parte;
     const i = el('i', 'canada');
@@ -334,7 +336,7 @@ function desenharAportes() {
     const cab = el('button', 'fatia',
       el('div', '', el('div', 'nome', termo(a.classe)), el('div', 'sub', a.cheia ? t('chega ao alvo') : a.falta === null ? '' : t('{0} abaixo do alvo', pct(a.falta)))),
       el('div', 'trilho', i),
-      el('div', '', el('div', 'nome', n === null ? '' : estado.moeda + ' ' + fmt(n && a.cad * taxa, 0)), el('div', 'sub', pct(fracao))));
+      el('div', '', el('div', 'nome', n === null ? '' : dinheiro(n && a.cad * taxa, estado.moeda)), el('div', 'sub', pct(fracao))));
     cab.type = 'button';
     cab.setAttribute('aria-expanded', aberta);
     cab.dataset.nome = a.classe;
@@ -529,9 +531,9 @@ function desenhar() {
 
   const { taxas, dolarReal } = estado.dados;
   $('extras').replaceChildren(el('div', 'bloco', el('div', 'nome', t('Conversão de moeda')),
-    linha('1 USD', 'CAD ' + fmt(1 / taxas.USD, 4)),
-    linha('1 USD', 'BRL ' + fmt(dolarReal, 4)),
-    linha('1 CAD', 'BRL ' + fmt(taxas.BRL, 4)),
+    linha('1 USD → CAD', dinheiro(1 / taxas.USD, 'CAD', 4)),
+    linha('1 USD → BRL', dinheiro(dolarReal, 'BRL', 4)),
+    linha('1 CAD → BRL', dinheiro(taxas.BRL, 'BRL', 4)),
     el('p', 'sub', t('Do Google Finance. Pode ter alguns minutos de atraso.'))));
 
   // MER ponderado pelo valor de cada ETF. BTC e ETH têm MER zero na planilha e ficam fora da média.

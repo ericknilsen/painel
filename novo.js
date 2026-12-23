@@ -143,7 +143,7 @@ function abrirNovo() {
                 : m === null ? 'Digite o MER só com números.'
                   : repetido() ? 'Você já tem este ativo nesta conta. Use Editar quantidade.' : '';
     salvar.disabled = Boolean(falta);
-    aviso.textContent = falta ? t(falta) : t('Total: {0}', moeda.value + ' ' + fmt(n * preco.preco, 2));
+    aviso.textContent = falta ? t(falta) : t('Total: {0}', dinheiro(n * preco.preco, moeda.value, 2));
   };
 
   async function consultar() {
@@ -169,7 +169,7 @@ function abrirNovo() {
       }
       preco = r;
       moeda.value = regra().moeda || r.moeda;
-      cotacao.textContent = [r.nome, (moeda.value + ' ' + fmt(r.preco, 2)).trim()].filter(Boolean).join(' · ')
+      cotacao.textContent = [r.nome, dinheiro(r.preco, moeda.value, 2)].filter(Boolean).join(' · ')
         + (de === 'etf' ? '. ' + t('Se não for este, escreva a bolsa antes, por exemplo TSE:CASH.') : '');
       // Quem já tem o ativo em outra conta não precisa repetir a classe e o MER.
       const igual = de === 'etf' && itens.find((i) => i.nome === nomeDe(simbolo) && i.tipo === 'ETFs e cripto');
