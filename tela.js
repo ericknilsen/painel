@@ -24,6 +24,16 @@ function el(tag, classe, ...filhos) {
 }
 const linha = (esq, dir, classe = '') => el('div', 'linha ' + classe, el('span', '', esq), el('span', '', dir));
 
+// Ícone da instituição antes do texto, se houver um na aba Icons.
+function comIcone(instituicao, texto) {
+  const src = estado.dados.icones.get(instituicao);
+  if (!src) return texto;
+  const img = el('img', 'icone');
+  img.src = src;
+  img.alt = '';
+  return el('span', 'comIcone', img, el('span', '', texto));
+}
+
 // Barra dividida entre Canadá e Brasil; `escala` é o valor que ocupa a largura toda.
 function barra(itens, escala) {
   const trilho = el('div', 'trilho');
@@ -194,7 +204,7 @@ function desenharLista() {
   $('lista').replaceChildren(...grupos.map((g) => {
     const aberto = estado.abertos.has(g.nome);
     const cab = el('button', 'cab',
-      linha(visao === 'nome' ? g.nome : termo(t(g.nome)), pct(parte(g.total, total)), 'nome'),
+      linha(visao === 'nome' ? g.nome : visao === 'instituicao' ? comIcone(g.nome, t(g.nome)) : termo(t(g.nome)), pct(parte(g.total, total)), 'nome'),
       barra(g.itens, maior),
       linha(visao === 'nome' ? termo(g.itens[0].descricao)
         : t(g.itens.length === 1 ? '{0} posição' : '{0} posições', g.itens.length),
@@ -210,7 +220,7 @@ function desenharLista() {
             ' × ' + i.moeda + ' ' + fmt(i.preco, 2);
         const conta = ['Brasil', 'Previdência', 'Sem informação'].includes(i.conta) ? '' : i.conta;
         const nome = [i.nome, ![i.nome, 'Sem informação'].includes(i.instituicao) && i.instituicao, conta].filter(Boolean).join(' · ');
-        return el('div', 'item', linha(nome, valor(i.cad)), linha(detalhe, pct(parte(i.cad || 0, total), 2), 'sub'), ...edicao(i));
+        return el('div', 'item', linha(visao === 'instituicao' ? nome : comIcone(i.instituicao, nome), valor(i.cad)), linha(detalhe, pct(parte(i.cad || 0, total), 2), 'sub'), ...edicao(i));
       })));
     }
     return grupo;
@@ -295,7 +305,7 @@ function opcoesDe(classe, cad) {
     cab.onclick = () => { estado.opcao = aberto ? null : g.nome; estado.editando = estado.gravado = null; desenharAportes(); focar('.ativo[data-nome="' + CSS.escape(g.nome) + '"]'); };
     cab.dataset.nome = g.nome;
     return el('div', '', cab, ...(aberto ? g.itens.map((x) => el('div', 'onde',
-      linha([x.instituicao, x.conta].filter((c) => !['Brasil', 'Sem informação'].includes(c)).join(' · ') || t('Sem informação'),
+      linha(comIcone(x.instituicao, [x.instituicao, x.conta].filter((c) => !['Brasil', 'Sem informação'].includes(c)).join(' · ') || t('Sem informação')),
         t('tem {0}', estado.oculto ? '••••' : qtd(x.quantidade))), ...edicao(x, true))) : []));
   }));
 }
@@ -365,7 +375,7 @@ function desenharRosca(itens, total) {
     el('div', 'sub', aberta ? nomeDe(aberta) : t('Total')));
 
   const lista = el('div', '', ...partes.map((p, k) => {
-    const cab = el('button', 'parte', el('span', 'ponto c' + p.cor), el('span', '', nomeDe(p)),
+    const cab = el('button', 'parte', el('span', 'ponto c' + p.cor), el('span', '', estado.quadro === 'instituicao' ? comIcone(p.nome, nomeDe(p)) : nomeDe(p)),
       el('span', '', valor(p.total)), el('span', 'nome', pct(parte(p.total, total))));
     cab.type = 'button';
     cab.setAttribute('aria-expanded', p === aberta);
@@ -373,7 +383,7 @@ function desenharRosca(itens, total) {
     if (p !== aberta) return cab;
     return el('div', '', cab, el('div', 'dentro', el('p', 'sub', t('Composição, em % de {0}', nomeDe(p))),
       ...agrupar(p.itens, p.dentro).filter((g) => g.total > 0)
-        .map((g) => linha(nomeDe(g), valor(g.total) + ' · ' + pct(parte(g.total, p.total))))));
+        .map((g) => linha(p.dentro === 'instituicao' ? comIcone(g.nome, nomeDe(g)) : nomeDe(g), valor(g.total) + ' · ' + pct(parte(g.total, p.total))))));
   }));
   $('rosca').replaceChildren(el('div', 'anel', s, centro), lista);
 }

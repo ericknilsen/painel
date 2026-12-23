@@ -1,6 +1,6 @@
 // Lê a planilha pela API do Google e junta os ativos do Brasil e do Canadá.
 // A única escrita é a quantidade de um ativo, ou o saldo de uma conta, em gravarQuantidade.
-const ABAS = ['Currencies', 'ETFs', 'Ações', 'FIIs', 'Títulos', 'Savings', 'Group Retirement', 'Other', 'Aggregate', 'Invest', 'Net Worth', 'Time Progress'];
+const ABAS = ['Currencies', 'ETFs', 'Ações', 'FIIs', 'Títulos', 'Savings', 'Group Retirement', 'Other', 'Aggregate', 'Invest', 'Net Worth', 'Time Progress', 'Icons'];
 
 async function pedirPlanilha(token, caminho, opcoes = {}) {
   const r = await fetch('https://sheets.googleapis.com/v4/spreadsheets/' + CONFIG.planilha + caminho,
@@ -130,7 +130,12 @@ function montarCarteira(abas) {
   const projecao = Object.fromEntries(ler('Time Progress', ['Item', 'Value']).map((l) => [l.Item, cartNumero_(l.Value)]));
   const plano = { taxa: projecao['Net Interest Rate'], aporte: projecao['Biweekly Payment'], meta: projecao.Target };
 
+  // Aba Icons, opcional: um PNG pequeno em base64 por instituição.
+  const icones = new Map((abas.Icons ? ler('Icons', ['Institution', 'Icon']) : [])
+    .filter((l) => /^iVBORw0KGgo[A-Za-z0-9+/]+=*$/.test(l.Icon)).map((l) => [l.Institution, 'data:image/png;base64,' + l.Icon]));
+
   return {
+    icones: icones,
     plano: [plano.taxa, plano.aporte, plano.meta].every((v) => typeof v === 'number') ? plano : null,
     temConta: itens.some((i) => !['Brasil', 'Previdência', 'Sem informação'].includes(i.conta)),
     itens: itens, bens: bens, metas: metas, aportes: aportes, taxas: taxas, avisos: avisos,
