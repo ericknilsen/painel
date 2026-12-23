@@ -36,6 +36,7 @@ const INGLES = {
   'Digite só números, por exemplo {0} e {1}': 'Enter just numbers, for example {0} and {1}',
   'Você já chegou à meta': 'You have reached the target',
   'Assim a meta fica a mais de 100 anos': 'The target is more than 100 years away',
+  '{0}, {1} anos': '{0}, age {1}',
   'Por volta de {0}, com {1} anos': 'Around {0}, at age {1}',
   'Por volta de {0}': 'Around {0}',
   'Meta de {0}: pela regra dos 4%, cobre {1} por mês': 'Target of {0}: by the 4% rule, it covers {1} per month',

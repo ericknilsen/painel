@@ -455,6 +455,31 @@ function anosAte(meta, inicial, aporte, taxa) {
   return isFinite(n) ? n / 26 : null;
 }
 
+// Tempo por extenso, mês previsto e idade no fim desse mês (null sem data de nascimento).
+function previsao(anos, nascimento) {
+  const meses = Math.max(1, Math.round(anos * 12));
+  const unidade = (n, unit) => n.toLocaleString(Idioma.local(), { style: 'unit', unit, unitDisplay: 'long' });
+  const hoje = new Date();
+  const fim = new Date(hoje.getFullYear(), hoje.getMonth() + meses, 1);
+  return {
+    tempo: new Intl.ListFormat(Idioma.local()).format(
+      [Math.floor(meses / 12) && unidade(Math.floor(meses / 12), 'year'), meses % 12 && unidade(meses % 12, 'month')].filter(Boolean)),
+    quando: fim.toLocaleDateString(Idioma.local(), { month: 'long', year: 'numeric' }),
+    idade: nascimento ? fim.getFullYear() - nascimento.getFullYear() - (fim.getMonth() < nascimento.getMonth() ? 1 : 0) : null,
+  };
+}
+
+// Resumo do topo: sempre com os valores da planilha, sem o que estiver sendo simulado.
+function resumoAposentadoria(total) {
+  const { plano } = estado.dados;
+  if (!plano) return [];
+  const anos = anosAte(plano.meta, total, plano.aporte, plano.taxa);
+  if (anos === null || anos > 100) return [];
+  if (anos === 0) return [linha(t('Aposentadoria'), t('Você já chegou à meta'), 'nome aposenta')];
+  const { tempo, quando, idade } = previsao(anos, plano.nascimento);
+  return [linha(t('Aposentadoria'), tempo, 'nome aposenta'), linha('', idade === null ? quando : t('{0}, {1} anos', quando, idade), 'sub')];
+}
+
 function desenharAposentadoria(total) {
   const { plano } = estado.dados;
   $('aposentar').hidden = !plano;
@@ -472,17 +497,8 @@ function desenharAposentadoria(total) {
   else if (anos === 0) linhas.push(el('div', 'prazo', t('Você já chegou à meta')));
   else if (anos === null || anos > 100) linhas.push(el('div', 'prazo', t('Assim a meta fica a mais de 100 anos')));
   else {
-    const meses = Math.max(1, Math.round(anos * 12));
-    const unidade = (n, unit) => n.toLocaleString(Idioma.local(), { style: 'unit', unit, unitDisplay: 'long' });
-    const hoje = new Date();
-    const fim = new Date(hoje.getFullYear(), hoje.getMonth() + meses, 1);
-    const quando = fim.toLocaleDateString(Idioma.local(), { month: 'long', year: 'numeric' });
-    const n = plano.nascimento;
-    // Idade no fim do mês previsto.
-    const idade = n && fim.getFullYear() - n.getFullYear() - (fim.getMonth() < n.getMonth() ? 1 : 0);
-    linhas.push(el('div', 'prazo', new Intl.ListFormat(Idioma.local()).format(
-      [Math.floor(meses / 12) && unidade(Math.floor(meses / 12), 'year'), meses % 12 && unidade(meses % 12, 'month')].filter(Boolean))),
-    el('p', 'sub', n ? t('Por volta de {0}, com {1} anos', quando, idade) : t('Por volta de {0}', quando)));
+    const { tempo, quando, idade } = previsao(anos, plano.nascimento);
+    linhas.push(el('div', 'prazo', tempo), el('p', 'sub', idade !== null ? t('Por volta de {0}, com {1} anos', quando, idade) : t('Por volta de {0}', quando)));
   }
   linhas.push(el('p', 'sub', t('Meta de {0}: pela regra dos 4%, cobre {1} por mês', valor(plano.meta), valor(plano.meta / 300))));
   if (s.aporte !== undefined || s.taxa !== undefined) {
@@ -519,7 +535,7 @@ function desenhar() {
   $('conteudo').hidden = false;
   $('ocultar').textContent = t(estado.oculto ? 'Mostrar' : 'Ocultar');
   $('total').textContent = valor(total);
-  $('meta').replaceChildren(...(objetivo ? progresso(total, objetivo) : []));
+  $('meta').replaceChildren(...(objetivo ? progresso(total, objetivo) : []), ...resumoAposentadoria(total));
   $('resumo').textContent = ''; // só para carregamento, login e erros
 
   const semValor = itens.filter((i) => i.cad === null).map((i) => i.nome);

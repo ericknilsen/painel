@@ -161,3 +161,4 @@ dialog::backdrop { background: rgb(0 0 0 / .6); }
 .bandeira { font-size: 22px; line-height: 1.2; }
 .pais { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
 #meta:not(:empty) { margin: 10px 0 14px; }
+* + .aposenta { margin-top: 10px; }
