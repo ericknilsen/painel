@@ -1,6 +1,6 @@
 // Lê a planilha pela API do Google e junta os ativos do Brasil e do Canadá.
 // A única escrita é a quantidade de um ativo, ou o saldo de uma conta, em gravarQuantidade.
-const ABAS = ['Currencies', 'ETFs', 'Ações', 'FIIs', 'Títulos', 'Savings', 'Group Retirement', 'Other', 'Aggregate', 'Invest', 'Net Worth'];
+const ABAS = ['Currencies', 'ETFs', 'Ações', 'FIIs', 'Títulos', 'Savings', 'Group Retirement', 'Other', 'Aggregate', 'Invest', 'Net Worth', 'Time Progress'];
 
 async function pedirPlanilha(token, caminho, opcoes = {}) {
   const r = await fetch('https://sheets.googleapis.com/v4/spreadsheets/' + CONFIG.planilha + caminho,
@@ -19,8 +19,17 @@ async function lerCarteira(token) {
   const nomes = ABAS.filter((a) => existentes.includes(a));
   const p = new URLSearchParams({ valueRenderOption: 'UNFORMATTED_VALUE' });
   nomes.forEach((n) => p.append('ranges', "'" + n + "'"));
-  const faixas = nomes.length ? (await pedir('/values:batchGet?' + p)).valueRanges : [];
-  return montarCarteira(Object.fromEntries(nomes.map((n, i) => [n, faixas[i].values || []])));
+  // A data de nascimento só existe dentro da fórmula da idade, na aba Time Progress.
+  const f = new URLSearchParams({ valueRenderOption: 'FORMULA', ranges: "'Time Progress'" });
+  const [faixas, formulas] = await Promise.all([
+    nomes.length ? pedir('/values:batchGet?' + p).then((r) => r.valueRanges) : [],
+    nomes.includes('Time Progress') ? pedir('/values:batchGet?' + f).then((r) => r.valueRanges[0].values || [], () => []) : [],
+  ]);
+  const dados = montarCarteira(Object.fromEntries(nomes.map((n, i) => [n, faixas[i].values || []])));
+  const idade = formulas.find((l) => cartTexto_(l[0]) === 'Retirement Age');
+  const data = idade && /(\d{4})-(\d{2})-(\d{2})/.exec(idade[1]);
+  if (dados.plano) dados.plano.nascimento = data ? new Date(data[1], data[2] - 1, data[3]) : null;
+  return dados;
 }
 
 // Grava uma quantidade. Antes, relê a linha: só grava se for o mesmo ativo e a quantidade
@@ -118,7 +127,11 @@ function montarCarteira(abas) {
 
   const objetivo = ler('Net Worth', ['Item', 'CAD']).find((l) => l.Item === 'Liquid Target');
 
+  const projecao = Object.fromEntries(ler('Time Progress', ['Item', 'Value']).map((l) => [l.Item, cartNumero_(l.Value)]));
+  const plano = { taxa: projecao['Net Interest Rate'], aporte: projecao['Biweekly Payment'], meta: projecao.Target };
+
   return {
+    plano: [plano.taxa, plano.aporte, plano.meta].every((v) => typeof v === 'number') ? plano : null,
     temConta: itens.some((i) => !['Brasil', 'Previdência', 'Sem informação'].includes(i.conta)),
     itens: itens, bens: bens, metas: metas, aportes: aportes, taxas: taxas, avisos: avisos,
     objetivo: objetivo ? cartNumero_(objetivo.CAD) : null,

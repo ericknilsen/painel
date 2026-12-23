@@ -4,7 +4,7 @@ const QUADROS = [['classe', 'Classe'], ['quadro', 'Tipo'], ['instituicao', 'Inst
 // Ordem fixa: cada tipo tem sempre a mesma cor (c1 a c8) na rosca.
 const TIPOS = ['ETFs de ações', 'ETFs de caixa', 'Conta e poupança', 'ETFs de renda fixa', 'Tesouro e CDB',
   'Previdência', 'Ações e FIIs do Brasil', 'Ouro, prata e cripto'];
-const estado = { quadro: 'classe', parte: null, quantia: '1000', aporte: null, opcao: null, dados: null, visao: 'tipo', pais: 'Tudo', moeda: 'CAD', abertos: new Set(), oculto: false, editando: null, gravado: null,
+const estado = { quadro: 'classe', parte: null, quantia: '1000', aporte: null, opcao: null, simulado: {}, dados: null, visao: 'tipo', pais: 'Tudo', moeda: 'CAD', abertos: new Set(), oculto: false, editando: null, gravado: null,
   login: null, erro: null };
 const $ = (id) => document.getElementById(id);
 
@@ -360,6 +360,50 @@ function desenharRosca(itens, total) {
   $('rosca').replaceChildren(el('div', 'anel', s, centro), lista);
 }
 
+// Anos até `meta`, com aporte a cada duas semanas (26 por ano), como o NPER da aba Time Progress. null = nunca chega.
+function anosAte(meta, inicial, aporte, taxa) {
+  if (inicial >= meta) return 0;
+  const i = taxa / 26;
+  const n = i ? Math.log((meta * i + aporte) / (inicial * i + aporte)) / Math.log(1 + i) : (meta - inicial) / aporte;
+  return isFinite(n) ? n / 26 : null;
+}
+
+function desenharAposentadoria(total) {
+  const { plano } = estado.dados;
+  $('aposentar').hidden = !plano;
+  if (!plano) return;
+  const s = estado.simulado;
+  const texto = (n) => n.toLocaleString(Idioma.local(), { maximumFractionDigits: 4, useGrouping: false });
+  $('aporteQuinzenal').value = s.aporte ?? texto(plano.aporte);
+  $('rendimento').value = s.taxa ?? texto(plano.taxa * 100);
+  const aporte = lerValor($('aporteQuinzenal').value);
+  const taxa = lerQuantidade($('rendimento').value);
+  const valido = aporte !== null && taxa !== null && taxa <= 100;
+  const anos = valido ? anosAte(plano.meta, total, aporte, taxa / 100) : null;
+  const linhas = [];
+  if (!valido) linhas.push(el('p', 'sub', t('Digite só números, por exemplo {0} e {1}', fmt(1000, 0), fmt(5.5, 1))));
+  else if (anos === 0) linhas.push(el('div', 'prazo', t('Você já chegou à meta')));
+  else if (anos === null || anos > 100) linhas.push(el('div', 'prazo', t('Assim a meta fica a mais de 100 anos')));
+  else {
+    const meses = Math.max(1, Math.round(anos * 12));
+    const unidade = (n, unit) => n.toLocaleString(Idioma.local(), { style: 'unit', unit, unitDisplay: 'long' });
+    const hoje = new Date();
+    const fim = new Date(hoje.getFullYear(), hoje.getMonth() + meses, 1);
+    const quando = fim.toLocaleDateString(Idioma.local(), { month: 'long', year: 'numeric' });
+    const n = plano.nascimento;
+    // Idade no fim do mês previsto.
+    const idade = n && fim.getFullYear() - n.getFullYear() - (fim.getMonth() < n.getMonth() ? 1 : 0);
+    linhas.push(el('div', 'prazo', new Intl.ListFormat(Idioma.local()).format(
+      [Math.floor(meses / 12) && unidade(Math.floor(meses / 12), 'year'), meses % 12 && unidade(meses % 12, 'month')].filter(Boolean))),
+    el('p', 'sub', n ? t('Por volta de {0}, com {1} anos', quando, idade) : t('Por volta de {0}', quando)));
+  }
+  linhas.push(el('p', 'sub', t('Meta de {0}: pela regra dos 4%, cobre {1} por mês', valor(plano.meta), valor(plano.meta / 300))));
+  if (s.aporte !== undefined || s.taxa !== undefined) {
+    linhas.push(botao(t('Voltar aos valores da planilha'), 'acao', () => { estado.simulado = {}; desenharAposentadoria(total); }));
+  }
+  $('prazo').replaceChildren(...linhas);
+}
+
 // Caixinha com o valor, para tudo que tem data-dica: ao passar o mouse ou ao tocar.
 function mostrarDica(e) {
   const alvo = e.target.isConnected && e.target.closest('[data-dica]');
@@ -404,6 +448,7 @@ function desenhar() {
   if (estado.quadro === 'classe') desenharAlocacao(itens, total);
   else desenharRosca(itens, total);
   desenharAportes();
+  desenharAposentadoria(total);
   desenharLista();
 
   const blocos = [el('div', 'bloco', linha(t('Investimentos'), valor(total)),
@@ -471,6 +516,9 @@ $('idioma').onclick = () => {
   if (estado.erro) mostrarErro(estado.erro);
 };
 $('quantia').oninput = () => { estado.quantia = $('quantia').value; desenharAportes(); };
+[['aporteQuinzenal', 'aporte'], ['rendimento', 'taxa']].forEach(([id, chave]) => {
+  $(id).oninput = () => { estado.simulado[chave] = $(id).value; desenharAposentadoria(soma(estado.dados.itens)); };
+});
 $('entrar').onclick = () => Login.entrar(false);
 $('ocultar').onclick = () => { estado.oculto = !estado.oculto; if (estado.dados) desenhar(); };
 

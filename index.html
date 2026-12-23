@@ -7,8 +7,8 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://sheets.googleapis.com; base-uri 'none'; form-action 'none'">
 <title>Minha carteira</title>
-<script src="tema.js?v=13"></script>
-<link rel="stylesheet" href="estilo.css?v=13">
+<script src="tema.js?v=14"></script>
+<link rel="stylesheet" href="estilo.css?v=14">
 </head>
 <body>
 <main>
@@ -41,6 +41,18 @@
         <div id="aportes"></div>
       </div>
     </section>
+    <section id="aposentar">
+      <h2 data-t="Aposentadoria">Aposentadoria</h2>
+      <div class="caixa bloco">
+        <div class="dupla">
+          <label class="sub campos"><span data-t="Aporte a cada duas semanas, em CAD">Aporte a cada duas semanas, em CAD</span>
+            <input id="aporteQuinzenal" inputmode="decimal" autocomplete="off"></label>
+          <label class="sub campos"><span data-t="Rendimento líquido, % ao ano">Rendimento líquido, % ao ano</span>
+            <input id="rendimento" inputmode="decimal" autocomplete="off"></label>
+        </div>
+        <div id="prazo" aria-live="polite"></div>
+      </div>
+    </section>
     <h2 data-t="Canadá e Brasil">Canadá e Brasil</h2>
     <div class="caixa" id="paises"></div>
     <h2 data-t="Onde está o dinheiro">Onde está o dinheiro</h2>
@@ -52,10 +64,10 @@
   </div>
 </main>
 <div id="dica" aria-hidden="true" hidden></div>
-<script src="config.js?v=13"></script>
-<script src="idioma.js?v=13"></script>
-<script src="login.js?v=13"></script>
-<script src="dados.js?v=13"></script>
-<script src="tela.js?v=13"></script>
+<script src="config.js?v=14"></script>
+<script src="idioma.js?v=14"></script>
+<script src="login.js?v=14"></script>
+<script src="dados.js?v=14"></script>
+<script src="tela.js?v=14"></script>
 </body>
 </html>
