@@ -1,5 +1,5 @@
 // Lê a planilha pela API do Google e junta os ativos do Brasil e do Canadá.
-// A única escrita é a quantidade de um ativo, em gravarQuantidade.
+// A única escrita é a quantidade de um ativo, ou o saldo de uma conta, em gravarQuantidade.
 const ABAS = ['Currencies', 'ETFs', 'Ações', 'FIIs', 'Títulos', 'Savings', 'Group Retirement', 'Other', 'Aggregate', 'Invest', 'Net Worth'];
 
 async function pedirPlanilha(token, caminho, opcoes = {}) {
@@ -91,14 +91,19 @@ function montarCarteira(abas) {
   ler('Títulos', ['Tipo', 'Título', 'Quantidade', 'Total', 'Broker']).filter((l) => l['Título'])
     .forEach((l) => brasil(l, 'Renda fixa', 'Bond', l['Título'], l.Tipo, 'Quantidade', ['Título', 'Broker']));
 
-  const saldo = (nome, valor, moeda, tipo, classe, conta) => incluir({
-    tipo: tipo, classe: classe, nome: nome, descricao: tipo, quantidade: null, moeda: moeda,
-    preco: null, cad: emCad(cartNumero_(valor), moeda), instituicao: nome, conta: conta,
-  });
+  // `saldo` é o valor na moeda da conta: aqui não há quantidade.
+  const saldo = (l, instituicao, coluna, tipo, classe) => {
+    const valor = cartNumero_(l[coluna]);
+    incluir({
+      tipo: tipo, classe: classe, nome: l[instituicao], descricao: tipo, quantidade: null, moeda: l.Currency, saldo: valor,
+      preco: null, cad: emCad(valor, l.Currency), instituicao: l[instituicao], conta: l._conta,
+      origem: origem(l, coluna, [instituicao, 'Currency']),
+    });
+  };
   ler('Savings', ['Institution', 'Value', 'Currency']).filter((l) => l.Institution && l.Institution !== 'Total')
-    .forEach((l) => saldo(l.Institution, l.Value, l.Currency, 'Conta e poupança', 'Cash', l._conta));
+    .forEach((l) => saldo(l, 'Institution', 'Value', 'Conta e poupança', 'Cash'));
   ler('Group Retirement', ['Broker', 'Total', 'Currency']).filter((l) => l.Broker && l.Broker !== 'Total')
-    .forEach((l) => saldo(l.Broker, l.Total, l.Currency, 'Previdência', 'Group Retirement', l._conta));
+    .forEach((l) => saldo(l, 'Broker', 'Total', 'Previdência', 'Group Retirement'));
 
   const bens = ler('Other', ['Item', 'Share']).filter((l) => l.Item && l.Item !== 'Total')
     .map((l) => ({ nome: l.Item, cad: cartNumero_(l.Share) }));

@@ -80,10 +80,14 @@ function botao(rotulo, classe, acao) {
   return b;
 }
 
+// O que se edita: a quantidade do ativo ou, nas contas e na previdência, o saldo na moeda da conta.
+const atualDe = (i) => (i.quantidade === null ? i.saldo : i.quantidade);
+const mostrar = (i, n) => (i.quantidade === null ? i.moeda + ' ' + fmt(n, 2) : qtd(n));
+
 async function gravar(item, para, chave) {
   const token = Login.token();
   if (!token) throw erroT('Seu acesso expirou. Toque em Atualizar e tente de novo.');
-  const de = item.quantidade;
+  const de = atualDe(item);
   await gravarQuantidade(token, item.origem, de, para);
   estado.editando = null;
   estado.gravado = { chave, de, para };
@@ -95,24 +99,26 @@ async function gravar(item, para, chave) {
 
 // Com `compra`, o que se digita é somado à quantidade atual.
 function formQuantidade(item, chave, compra) {
+  const atual = atualDe(item);
+  const ehSaldo = item.quantidade === null;
   const campo = el('input');
   campo.inputMode = 'decimal';
   campo.autocomplete = 'off';
-  campo.value = compra ? '' : item.quantidade.toLocaleString(Idioma.local(), { maximumFractionDigits: 20, useGrouping: false });
-  campo.setAttribute('aria-label', t(compra ? 'Quantidade comprada de {0}' : 'Nova quantidade de {0}', item.nome));
+  campo.value = compra ? '' : atual.toLocaleString(Idioma.local(), { maximumFractionDigits: 20, useGrouping: false });
+  campo.setAttribute('aria-label', t(compra ? 'Quantidade comprada de {0}' : ehSaldo ? 'Novo saldo de {0}' : 'Nova quantidade de {0}', item.nome));
   const previa = el('p', 'sub');
   previa.setAttribute('role', 'status');
   const salvar = el('button', 'salvar', t('Salvar'));
   const cancelar = botao(t('Cancelar'), '', () => { estado.editando = null; desenhar(); });
   const novo = () => {
-    const n = lerQuantidade(campo.value);
-    return compra && n !== null ? Number((item.quantidade + n).toFixed(8)) : n;
+    const n = (ehSaldo ? lerValor : lerQuantidade)(campo.value);
+    return compra && n !== null ? Number((atual + n).toFixed(8)) : n;
   };
   const conferir = () => {
     const n = novo();
-    salvar.disabled = n === null || n === item.quantidade;
+    salvar.disabled = n === null || n === atual;
     previa.textContent = n === null ? t(compra ? 'Digite quanto você comprou, por exemplo {0}' : 'Digite só o número, por exemplo {0}', fmt(compra ? 2.5 : 183.85, compra ? 1 : 2))
-      : n === item.quantidade ? t('Quantidade atual: {0}', qtd(n)) : t('De {0} para {1}', qtd(item.quantidade), qtd(n));
+      : n === atual ? t(ehSaldo ? 'Saldo atual: {0}' : 'Quantidade atual: {0}', mostrar(item, n)) : t('De {0} para {1}', mostrar(item, atual), mostrar(item, n));
   };
   campo.oninput = conferir;
   conferir();
@@ -138,7 +144,7 @@ function edicao(item, compra = false) {
   if (!item.origem || estado.oculto) return [];
   const chave = (compra ? 'compra ' : '') + chaveDe(item);
   if (estado.editando === chave) return [formQuantidade(item, chave, compra)];
-  const abrir = botao(t(compra ? 'Registrar compra' : 'Editar quantidade'), 'acao', () => {
+  const abrir = botao(t(compra ? 'Registrar compra' : item.quantidade === null ? 'Editar saldo' : 'Editar quantidade'), 'acao', () => {
     estado.editando = chave;
     estado.gravado = null;
     desenhar();
@@ -148,7 +154,7 @@ function edicao(item, compra = false) {
   });
   const g = estado.gravado;
   if (!g || g.chave !== chave) return [abrir];
-  const aviso = el('span', 'sub', t('Gravado: {0} → {1}', qtd(g.de), qtd(g.para)));
+  const aviso = el('span', 'sub', t('Gravado: {0} → {1}', mostrar(item, g.de), mostrar(item, g.para)));
   aviso.setAttribute('role', 'status');
   const desfazer = botao(t('Desfazer'), 'acao', async () => {
     desfazer.disabled = true;
