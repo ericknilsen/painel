@@ -7,8 +7,8 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; connect-src https://sheets.googleapis.com; base-uri 'none'; form-action 'none'">
 <title>Minha carteira</title>
-<script src="tema.js?v=18"></script>
-<link rel="stylesheet" href="estilo.css?v=18">
+<script src="tema.js?v=19"></script>
+<link rel="stylesheet" href="estilo.css?v=19">
 </head>
 <body>
 <main>
@@ -55,7 +55,8 @@
     </section>
     <h2 data-t="Canadá e Brasil">Canadá e Brasil</h2>
     <div class="caixa" id="paises"></div>
-    <h2 data-t="Ativos">Ativos</h2>
+    <div class="topo ativos"><h2 data-t="Ativos">Ativos</h2><button class="acao" id="adicionar" type="button" data-t="Adicionar ativo">Adicionar ativo</button></div>
+    <div id="avisoNovo"></div>
     <div class="campos"><input id="busca" type="search" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Buscar ativo" data-rotulo="Buscar ativo"></div>
     <div class="opcoes" id="filtro" role="group" aria-label="País" data-rotulo="País"></div>
     <div class="rolar"><div class="opcoes" id="visoes" role="group" aria-label="Agrupar por" data-rotulo="Agrupar por"></div></div>
@@ -64,11 +65,13 @@
     <div class="caixa" id="patrimonio"></div>
   </div>
 </main>
+<dialog id="janela"></dialog>
 <div id="dica" aria-hidden="true" hidden></div>
-<script src="config.js?v=18"></script>
-<script src="idioma.js?v=18"></script>
-<script src="login.js?v=18"></script>
-<script src="dados.js?v=18"></script>
-<script src="tela.js?v=18"></script>
+<script src="config.js?v=19"></script>
+<script src="idioma.js?v=19"></script>
+<script src="login.js?v=19"></script>
+<script src="dados.js?v=19"></script>
+<script src="tela.js?v=19"></script>
+<script src="novo.js?v=19"></script>
 </body>
 </html>

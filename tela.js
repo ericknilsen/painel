@@ -26,7 +26,7 @@ const linha = (esq, dir, classe = '') => el('div', 'linha ' + classe, el('span',
 
 // Ícone da instituição antes do texto, se houver um na aba Icons.
 function comIcone(instituicao, texto) {
-  const src = estado.dados.icones.get(instituicao);
+  const src = estado.dados.icones?.get(instituicao);
   if (!src) return texto;
   const img = el('img', 'icone');
   img.src = src;
