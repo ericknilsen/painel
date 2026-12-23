@@ -79,6 +79,21 @@ function botoes(id, opcoes, chave) {
   }));
 }
 
+// Menu da alocação em uma linha: esmaece o lado em que há mais opções para rolar.
+function bordasDoMenu() {
+  const m = $('quadros');
+  m.classList.toggle('antes', m.scrollLeft > 2);
+  m.classList.toggle('depois', m.scrollLeft + m.clientWidth < m.scrollWidth - 2);
+}
+
+// Centraliza a opção escolhida, para as vizinhas ficarem à vista.
+function mostrarAba() {
+  const m = $('quadros');
+  const b = m.querySelector('[aria-pressed=true]');
+  if (b) m.scrollLeft += b.getBoundingClientRect().left - m.getBoundingClientRect().left - (m.clientWidth - b.offsetWidth) / 2;
+  bordasDoMenu();
+}
+
 function agrupar(itens, chave) {
   const m = new Map();
   itens.forEach((i) => m.set(i[chave], [...(m.get(i[chave]) || []), i]));
@@ -558,6 +573,7 @@ function desenhar() {
   const quadros = QUADROS.filter(([k]) => !OPCIONAIS[k] || estado.dados[OPCIONAIS[k]]);
   if (!quadros.some(([k]) => k === estado.quadro)) estado.quadro = 'classe';
   botoes('quadros', quadros, 'quadro');
+  mostrarAba();
   $('alocacao').hidden = estado.quadro !== 'alvo';
   $('rosca').hidden = estado.quadro === 'alvo';
   if (estado.quadro === 'alvo') desenharAlocacao(itens, total);
@@ -652,6 +668,8 @@ $('busca').oninput = () => {
 [['aporteQuinzenal', 'aporte'], ['rendimento', 'taxa']].forEach(([id, chave]) => {
   $(id).oninput = () => { estado.simulado[chave] = $(id).value; desenharAposentadoria(soma(estado.dados.itens)); };
 });
+$('quadros').addEventListener('scroll', bordasDoMenu, { passive: true });
+addEventListener('resize', bordasDoMenu);
 $('entrar').onclick = () => Login.entrar(false);
 $('ocultar').onclick = () => { estado.oculto = !estado.oculto; if (estado.dados) desenhar(); };
 
