@@ -217,6 +217,7 @@ function buscar(texto) {
   return agrupar(estado.dados.itens.filter((i) => simples(i.nome).includes(b)), 'nome').sort((x, y) => ordem(x) - ordem(y));
 }
 
+const rolarAte = (id) => $(id).scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 const noRecorte = (i) => estado.recorte.every(([chave, nome]) => i[chave] === nome);
 
 // Mostra na lista só os ativos de um item da alocação, por exemplo Caixa na Wealthsimple. `recorte` é uma lista de [coluna, valor].
@@ -228,7 +229,7 @@ function verAtivos(recorte) {
   estado.abertos = new Set(grupos.length === 1 ? [grupos[0].nome] : []);
   desenharLista();
   $('recorte').focus({ preventScroll: true });
-  $('ativos').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  rolarAte('ativos');
 }
 
 function desenharRecorte(itens) {
@@ -586,7 +587,11 @@ function desenhar() {
   $('conteudo').hidden = false;
   $('ocultar').textContent = t(estado.oculto ? 'Mostrar' : 'Ocultar');
   $('total').textContent = valor(total);
-  $('meta').replaceChildren(...(objetivo ? progresso(total, objetivo) : []), ...resumoAposentadoria(total));
+  // O resumo do topo leva até a seção Aposentadoria, quando ela existe.
+  const resumo = [...(objetivo ? progresso(total, objetivo) : []), ...resumoAposentadoria(total)];
+  const atalho = botao('', 'atalho', () => rolarAte('aposentar'));
+  atalho.append(...resumo);
+  $('meta').replaceChildren(...(resumo.length && estado.dados.plano ? [atalho] : resumo));
   $('resumo').textContent = ''; // só para carregamento, login e erros
 
   const semValor = itens.filter((i) => i.cad === null).map((i) => i.nome);
