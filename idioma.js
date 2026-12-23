@@ -85,7 +85,7 @@ const INGLES = {
   'Ativos diferentes': 'Different holdings',
   'Posições em todas as contas': 'Positions across all accounts',
   'Conversão de moeda': 'Exchange rates',
-  'Taxas dos ETFs': 'ETF fees',
+  'Número de ETFs': 'Number of holdings',
   'MER médio': 'Average MER',
   'Custo aproximado por ano': 'Approximate cost per year',
   'Tudo': 'All',

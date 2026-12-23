@@ -602,7 +602,8 @@ function desenhar() {
   const comMer = itens.filter((i) => i.cad && typeof i.mer === 'number' && i.mer > 0);
   if (comMer.length) {
     const custo = comMer.reduce((s, i) => s + i.cad * i.mer / 100, 0);
-    $('extras').append(el('div', 'bloco', el('div', 'nome', t('Taxas dos ETFs')),
+    $('extras').append(el('div', 'bloco', el('div', 'nome', 'ETFs'),
+      linha(t('Número de ETFs'), fmt(new Set(comMer.map((i) => i.nome)).size, 0)),
       linha(t('MER médio'), pct(custo / soma(comMer), 2)),
       linha(t('Custo aproximado por ano'), valor(custo))));
   }
