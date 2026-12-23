@@ -82,7 +82,7 @@ button:disabled { opacity: .45; cursor: default; }
 :root[data-tema=escuro] .c7 { --cor: #9887ef; }
 :root[data-tema=escuro] .c8 { --cor: #eb6263; }
 .ponto[class*=" c"]:not(.canada) { background: var(--cor); }
-.abas { margin-bottom: 12px; }
+.abas { margin-bottom: 12px; overflow-x: auto; scrollbar-width: none; }
 .rosca { display: grid; gap: 12px; align-items: start; padding: 16px; }
 .anel { position: relative; width: 220px; margin: 0 auto; }
 .anel svg { display: block; }
@@ -142,3 +142,4 @@ dialog::backdrop { background: rgb(0 0 0 / .6); }
   background: var(--page); border: 1px solid var(--line); border-radius: 8px; }
 .campo select:disabled { opacity: .7; }
 .conferir { min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 8px; font-size: 14px; white-space: nowrap; }
+@media (max-width: 400px) { .abas button { padding: 0 6px; } .abas { justify-content: space-between; } }

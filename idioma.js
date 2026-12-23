@@ -42,6 +42,7 @@ const INGLES = {
   'Voltar aos valores da planilha': 'Back to the sheet values',
   'Canadá e Brasil': 'Canada and Brazil',
   'Ativos': 'Assets',
+  'Volatilidade': 'Volatility',
   'Adicionar ativo': 'Add holding',
   'ETF': 'ETF',
   'Ação do Brasil': 'Brazilian stock',
@@ -125,6 +126,9 @@ const INGLES = {
 
 // Palavras que vêm da planilha: [português, inglês]. O que não está aqui aparece como na planilha.
 const TERMOS = {
+  'Low': ['Baixa', 'Low'],
+  'Medium': ['Média', 'Medium'],
+  'High': ['Alta', 'High'],
   'U.S.': ['EUA', 'U.S.'],
   'Global': ['Global', 'Global'],
   'Developed (ex-US)': ['Desenvolvidos (ex-EUA)', 'Developed (ex-US)'],

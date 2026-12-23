@@ -1,6 +1,7 @@
 const VISOES = [['classe', 'Classe'], ['tipo', 'Tipo'], ['instituicao', 'Instituição'], ['nome', 'Ativo'], ['moeda', 'Moeda']];
 const PAISES = [['Canadá', 'canada'], ['Brasil', 'brasil']];
-const QUADROS = [['classe', 'Classe'], ['quadro', 'Tipo'], ['instituicao', 'Instituição'], ['conta', 'Conta']];
+const QUADROS = [['classe', 'Classe'], ['quadro', 'Tipo'], ['instituicao', 'Instituição'], ['conta', 'Conta'], ['volatilidade', 'Volatilidade']];
+const NIVEIS = ['Low', 'Medium', 'High'];
 // Ordem fixa: cada tipo tem sempre a mesma cor (c1 a c8) na rosca.
 const TIPOS = ['ETFs de ações', 'ETFs de caixa', 'Conta e poupança', 'ETFs de renda fixa', 'Tesouro e CDB',
   'Previdência', 'Ações e FIIs do Brasil', 'Ouro, prata e cripto'];
@@ -259,8 +260,8 @@ function desenharAlocacao(itens, total) {
 function partesDe(itens, chave) {
   const grupos = agrupar(itens, chave).filter((g) => g.total > 0);
   const resto = grupos.length > 8 ? grupos.splice(7).flatMap((g) => g.itens) : [];
-  const ordem = chave === 'quadro' ? TIPOS : grupos.map((g) => g.nome).sort((a, b) => a.localeCompare(b, 'pt'));
-  const partes = grupos.map((g) => ({ ...g, cor: ordem.indexOf(g.nome) + 1, dentro: chave === 'quadro' ? 'instituicao' : 'quadro' }));
+  const ordem = chave === 'quadro' ? TIPOS : chave === 'volatilidade' ? [...NIVEIS, 'Sem informação'] : grupos.map((g) => g.nome).sort((a, b) => a.localeCompare(b, 'pt'));
+  const partes = grupos.map((g) => ({ ...g, cor: ordem.indexOf(g.nome) + 1, dentro: chave === 'quadro' ? 'instituicao' : chave === 'volatilidade' ? 'classe' : 'quadro' }));
   return resto.length ? [...partes, { nome: 'Outros', itens: resto, total: soma(resto), cor: 0, dentro: chave }] : partes;
 }
 
@@ -467,8 +468,9 @@ function desenhar() {
     return linha(el('span', '', el('span', 'ponto ' + classe), t(pais)), valor(v) + ' · ' + pct(parte(v, total)));
   })));
 
-  if (estado.quadro === 'conta' && !estado.dados.temConta) estado.quadro = 'classe';
-  botoes('quadros', QUADROS.filter(([k]) => k !== 'conta' || estado.dados.temConta), 'quadro');
+  const quadros = QUADROS.filter(([k]) => (k !== 'conta' || estado.dados.temConta) && (k !== 'volatilidade' || estado.dados.temVolatilidade));
+  if (!quadros.some(([k]) => k === estado.quadro)) estado.quadro = 'classe';
+  botoes('quadros', quadros, 'quadro');
   $('alocacao').hidden = estado.quadro !== 'classe';
   $('rosca').hidden = estado.quadro === 'classe';
   if (estado.quadro === 'classe') desenharAlocacao(itens, total);

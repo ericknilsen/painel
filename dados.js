@@ -120,6 +120,15 @@ function montarCarteira(abas) {
   const metas = ler('Aggregate', ['Class', '%', 'Target', 'Diff (CAD)']).filter((l) => l.Class && l.Class !== 'Total')
     .map((l) => ({ classe: l.Class, atual: cartNumero_(l['%']), alvo: cartNumero_(l.Target), diferenca: cartNumero_(l['Diff (CAD)']) }));
 
+  // Classificação de cada classe na aba Aggregate, se a coluna existir. "Volatitity" está escrito assim na planilha.
+  const classificar = (campo, coluna) => {
+    if (!(abas.Aggregate || []).some((l) => l.map(cartTexto_).includes(coluna))) return false;
+    const m = new Map(ler('Aggregate', ['Class', coluna]).map((l) => [l.Class, l[coluna]]));
+    itens.forEach((i) => { i[campo] = m.get(i.classe) || 'Sem informação'; });
+    return true;
+  };
+  const temVolatilidade = classificar('volatilidade', 'Volatitity') || classificar('volatilidade', 'Volatility');
+
   // Aba Invest: só as classes abaixo do alvo. `falta` é quanto falta, em % do alvo.
   const aportes = ler('Invest', ['Class', 'Diff', 'Buy Distribution'])
     .map((l) => ({ classe: l.Class, falta: cartNumero_(l.Diff), parte: cartNumero_(l['Buy Distribution']) }))
@@ -137,6 +146,7 @@ function montarCarteira(abas) {
   return {
     icones: icones,
     plano: [plano.taxa, plano.aporte, plano.meta].every((v) => typeof v === 'number') ? plano : null,
+    temVolatilidade: temVolatilidade,
     temConta: itens.some((i) => !['Brasil', 'Previdência', 'Sem informação'].includes(i.conta)),
     itens: itens, bens: bens, metas: metas, aportes: aportes, taxas: taxas, avisos: avisos,
     objetivo: objetivo ? cartNumero_(objetivo.CAD) : null,
