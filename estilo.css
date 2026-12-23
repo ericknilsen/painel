@@ -159,3 +159,4 @@ dialog::backdrop { background: rgb(0 0 0 / .6); }
 .subiu { color: var(--subiu); }
 .caiu { color: var(--caiu); }
 .bandeira { font-size: 22px; line-height: 1.2; }
+.pais { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }

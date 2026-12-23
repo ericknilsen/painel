@@ -527,7 +527,7 @@ function desenhar() {
     bandeira.setAttribute('role', 'img');
     bandeira.setAttribute('aria-label', t(pais));
     bandeira.title = t(pais);
-    return linha(bandeira, valor(v) + ' · ' + pct(parte(v, total)));
+    return el('div', 'pais', bandeira, el('span', '', valor(v) + ' · ' + pct(parte(v, total))));
   })));
 
   const quadros = QUADROS.filter(([k]) => !OPCIONAIS[k] || estado.dados[OPCIONAIS[k]]);
