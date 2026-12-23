@@ -3,24 +3,26 @@ const f_ = (formula) => ({ formulaValue: formula });
 const TIPOS_NOVOS = {
   etf: {
     aba: 'ETFs', rotulo: 'ETF', simbolo: (ticker) => ticker,
-    colunas: ['Class', 'Ticket', 'Description', 'Quantity', 'Currency', 'Value', 'Total', 'Total (CAD)', 'Proportion', 'MER (%)', 'Broker', 'Account'],
+    colunas: ['Class', 'Ticket', 'Description', 'Quantity', 'Currency', 'Value', 'Total', 'Total (CAD)', 'Proportion', 'MER (%)', 'Broker', 'Account', 'Day Change (%)'],
     confere: [1, 3, 10, 11],
     linha: (d, r) => [d.classe, d.ticker, d.descricao, d.quantidade, d.moeda, f_(`=GOOGLEFINANCE(B${r})`), f_(`=D${r}*F${r}`),
-      f_(`=G${r}*GOOGLEFINANCE("CURRENCY:"&E${r}&"CAD")`), f_(`=H${r}/SUM(H:H)`), d.mer, d.instituicao, d.conta],
+      f_(`=G${r}*GOOGLEFINANCE("CURRENCY:"&E${r}&"CAD")`), f_(`=H${r}/SUM(H:H)`), d.mer, d.instituicao, d.conta, f_(`=IFERROR(GOOGLEFINANCE(B${r};"changepct");"")`)],
   },
   acao: {
     aba: 'Ações', rotulo: 'Ação do Brasil', simbolo: (ticker) => 'BVMF:' + ticker, moeda: 'BRL',
-    colunas: ['Ticket', 'Empresa', 'Setor', 'Quantidate', 'Total', 'Proporção', 'Objetivo', 'Lucro', 'Diff', 'Buy Rank', 'Broker'],
+    colunas: ['Ticket', 'Empresa', 'Setor', 'Quantidate', 'Total', 'Proporção', 'Objetivo', 'Lucro', 'Diff', 'Buy Rank', 'Broker', 'Day Change (%)'],
     confere: [0, 3, 10],
     linha: (d, r) => [d.ticker, d.descricao, '', d.quantidade, f_(`=D${r}*GOOGLEFINANCE(CONCAT("BVMF:";A${r}))`), f_(`=E${r}/SUM(E:E)`),
-      f_(`=H${r}/SUM(H$2:H)`), 1, f_(`=G${r}-F${r}`), f_(`=RANK(I${r};I:I)`), d.instituicao],
+      f_(`=H${r}/SUM(H$2:H)`), 1, f_(`=G${r}-F${r}`), f_(`=RANK(I${r};I:I)`), d.instituicao,
+      f_(`=IFERROR(GOOGLEFINANCE("BVMF:"&TRIM(A${r});"changepct");"")`)],
   },
   fii: {
     aba: 'FIIs', rotulo: 'FII', simbolo: (ticker) => ticker, moeda: 'BRL',
-    colunas: ['Ticket', 'Segmento', 'Tipo', 'Ajustado', 'Quantidade', 'Total', 'Proporção', 'Objetivo', 'Diff', 'Buy Rank', 'Broker', 'Descrição'],
+    colunas: ['Ticket', 'Segmento', 'Tipo', 'Ajustado', 'Quantidade', 'Total', 'Proporção', 'Objetivo', 'Diff', 'Buy Rank', 'Broker', 'Descrição', 'Day Change (%)'],
     confere: [0, 4, 10],
     linha: (d, r) => [d.ticker, '', '', 1, d.quantidade, f_(`=E${r}*GOOGLEFINANCE(A${r})`), f_(`=F${r}/SUM(F:F)`),
-      f_(`=D${r}/SUM(D:D)`), f_(`=H${r}-G${r}`), f_(`=RANK(I${r};I:I)`), d.instituicao, d.descricao],
+      f_(`=D${r}/SUM(D:D)`), f_(`=H${r}-G${r}`), f_(`=RANK(I${r};I:I)`), d.instituicao, d.descricao,
+      f_(`=IFERROR(GOOGLEFINANCE(A${r};"changepct");"")`)],
   },
 };
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));

@@ -42,6 +42,7 @@ const INGLES = {
   'Voltar aos valores da planilha': 'Back to the sheet values',
   'Canadá e Brasil': 'Canada and Brazil',
   'Ativos': 'Assets',
+  'Variação do dia': 'Day change',
   'Volatilidade': 'Volatility',
   'Liquidez': 'Liquidity',
   'Adicionar ativo': 'Add holding',

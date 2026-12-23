@@ -39,6 +39,16 @@ function icone(instituicao) {
 }
 const comIcone = (instituicao, texto) => (srcIcone(instituicao) ? el('span', 'comIcone', icone(instituicao), el('span', '', texto)) : texto);
 
+// Variação do dia, entre parênteses e com sinal: verde se subiu, vermelho se caiu.
+function variacao(dia) {
+  if (typeof dia !== 'number') return '';
+  const texto = fmt(Math.abs(dia), 2);
+  const zero = texto === fmt(0, 2);
+  const e = el('span', zero ? '' : dia > 0 ? 'subiu' : 'caiu', '(' + (zero ? '' : dia > 0 ? '+' : '−') + texto + '%)');
+  e.title = t('Variação do dia');
+  return e;
+}
+
 // Barra dividida entre Canadá e Brasil; `escala` é o valor que ocupa a largura toda.
 function barra(itens, escala) {
   const trilho = el('div', 'trilho');
@@ -221,8 +231,7 @@ function desenharLista() {
     if (aberto) {
       grupo.append(el('div', 'itens', ...[...g.itens].sort((a, b) => (b.cad || 0) - (a.cad || 0)).map((i) => {
         const detalhe = i.quantidade === null || i.preco === null ? ''
-          : (estado.oculto ? '••••' : qtd(i.quantidade)) +
-            ' × ' + dinheiro(i.preco, i.moeda, 2);
+          : el('span', '', (estado.oculto ? '••••' : qtd(i.quantidade)) + ' × ' + dinheiro(i.preco, i.moeda, 2) + ' ', variacao(i.dia));
         const conta = ['Brasil', 'Previdência', 'Sem informação'].includes(i.conta) ? '' : i.conta;
         const instituicao = ![i.nome, 'Sem informação'].includes(i.instituicao) && i.instituicao;
         // Por ativo, o cabeçalho do grupo já traz o ticker e a descrição.

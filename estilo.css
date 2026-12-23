@@ -153,3 +153,7 @@ dialog::backdrop { background: rgb(0 0 0 / .6); }
 .campo select:disabled { opacity: .7; }
 .conferir { min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 8px; font-size: 14px; white-space: nowrap; }
 @media (max-width: 480px) { .abas { flex-wrap: wrap; } }
+:root { --subiu: #187a34; --caiu: #c62f30; }
+:root[data-tema=escuro] { --subiu: #4fc26d; --caiu: #f77272; }
+.subiu { color: var(--subiu); }
+.caiu { color: var(--caiu); }

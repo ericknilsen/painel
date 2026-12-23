@@ -74,12 +74,17 @@ function montarCarteira(abas) {
     aba: l._aba, linha: l._linha, coluna: l._colunas[quantidade], confere: ids.map((c) => [l._colunas[c], cartTexto_(l[c])]).concat(l._conta ? [[l._colunaConta, l._conta]] : []),
   });
 
-  ler('ETFs', ['Class', 'Ticket', 'Description', 'Quantity', 'Currency', 'Value', 'Total (CAD)', 'MER (%)', 'Broker'])
+  // Colunas que o painel usa se existirem, sem avisar quando faltam.
+  const opcional = (aba, coluna) => ((abas[aba] || []).some((l) => l.map(cartTexto_).includes(coluna)) ? [coluna] : []);
+  const DIA = 'Day Change (%)'; // variação do dia, em %
+  const dia = (l) => (typeof l[DIA] === 'number' ? l[DIA] : null);
+
+  ler('ETFs', ['Class', 'Ticket', 'Description', 'Quantity', 'Currency', 'Value', 'Total (CAD)', 'MER (%)', 'Broker', ...opcional('ETFs', DIA)])
     .filter((l) => l.Ticket && l.Class)
     .forEach((l) => incluir({
       tipo: 'ETFs e cripto', classe: l.Class, nome: l.Ticket.replace(/^TSE:/, ''), descricao: l.Description,
       quantidade: cartNumero_(l.Quantity), moeda: l.Currency, preco: cartNumero_(l.Value),
-      cad: cartNumero_(l['Total (CAD)']), mer: cartNumero_(l['MER (%)']), instituicao: l.Broker, conta: l._conta,
+      cad: cartNumero_(l['Total (CAD)']), mer: cartNumero_(l['MER (%)']), dia: dia(l), instituicao: l.Broker, conta: l._conta,
       origem: origem(l, 'Quantity', ['Ticket', 'Broker']),
     }));
 
@@ -88,16 +93,15 @@ function montarCarteira(abas) {
     const qtd = cartNumero_(l[coluna]);
     incluir({
       tipo: tipo, classe: classe, nome: nome, descricao: descricao, quantidade: qtd, moeda: 'BRL',
-      preco: total !== null && qtd ? total / qtd : null, cad: emCad(total, 'BRL'), instituicao: l.Broker,
+      preco: total !== null && qtd ? total / qtd : null, cad: emCad(total, 'BRL'), dia: dia(l), instituicao: l.Broker,
       origem: origem(l, coluna, ids),
     });
   };
   // "Quantidate" está escrito assim na planilha.
-  ler('Ações', ['Ticket', 'Empresa', 'Quantidate', 'Total', 'Broker']).filter((l) => l.Ticket)
+  ler('Ações', ['Ticket', 'Empresa', 'Quantidate', 'Total', 'Broker', ...opcional('Ações', DIA)]).filter((l) => l.Ticket)
     .forEach((l) => brasil(l, 'Ações', 'Emerging', l.Ticket, l.Empresa, 'Quantidate', ['Ticket', 'Empresa']));
   // Sem a coluna Descrição, mostra o segmento.
-  const comDescricao = (abas.FIIs || []).some((l) => l.map(cartTexto_).includes('Descrição')) ? ['Descrição'] : [];
-  ler('FIIs', ['Ticket', 'Segmento', 'Quantidade', 'Total', 'Broker', ...comDescricao]).filter((l) => l.Ticket)
+  ler('FIIs', ['Ticket', 'Segmento', 'Quantidade', 'Total', 'Broker', ...opcional('FIIs', 'Descrição'), ...opcional('FIIs', DIA)]).filter((l) => l.Ticket)
     .forEach((l) => brasil(l, 'FIIs', 'Emerging', l.Ticket, l['Descrição'] || l.Segmento, 'Quantidade', ['Ticket', 'Broker']));
   ler('Títulos', ['Tipo', 'Título', 'Quantidade', 'Total', 'Broker']).filter((l) => l['Título'])
     .forEach((l) => brasil(l, 'Renda fixa', 'Bond', l['Título'], l.Tipo, 'Quantidade', ['Título', 'Broker']));
