@@ -84,7 +84,7 @@ function montarCarteira(abas) {
     });
   };
   // "Quantidate" está escrito assim na planilha.
-  ler('Ações', ['Ticket', 'Empresa', 'Quantidate', 'Total']).filter((l) => l.Ticket)
+  ler('Ações', ['Ticket', 'Empresa', 'Quantidate', 'Total', 'Broker']).filter((l) => l.Ticket)
     .forEach((l) => brasil(l, 'Ações', 'Emerging', l.Ticket, l.Empresa, 'Quantidate', ['Ticket', 'Empresa']));
   ler('FIIs', ['Ticket', 'Segmento', 'Quantidade', 'Total', 'Broker']).filter((l) => l.Ticket)
     .forEach((l) => brasil(l, 'FIIs', 'Emerging', l.Ticket, l.Segmento, 'Quantidade', ['Ticket', 'Broker']));
