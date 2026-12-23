@@ -483,7 +483,7 @@ function desenharRosca(itens, total) {
     cab.setAttribute('aria-expanded', p === aberta);
     cab.onclick = () => abrir(p, k);
     if (p !== aberta) return cab;
-    return el('div', '', cab, el('div', 'dentro', el('p', 'sub', t('Composição, em % de {0}', nomeDe(p))),
+    return el('div', '', cab, el('div', 'dentro',
       ...agrupar(p.itens, p.dentro).filter((g) => g.total > 0)
         .map((g) => {
           const b = el('button', 'linha ir', el('span', '', p.dentro === 'instituicao' ? comIcone(g.nome, nomeDe(g)) : nomeDe(g)),

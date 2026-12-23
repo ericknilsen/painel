@@ -17,7 +17,6 @@ const INGLES = {
   'Visão da alocação': 'Allocation view',
   'Conta': 'Account',
   'Outros': 'Other',
-  'Composição, em % de {0}': 'Breakdown, as % of {0}',
   'Próximo investimento': 'Next investment',
   'Quanto você tem para investir, em {0}': 'How much you have to invest, in {0}',
   'Toque numa classe para ver os ativos e registrar uma compra.': 'Tap a class to see its assets and record a purchase.',
