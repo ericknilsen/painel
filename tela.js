@@ -1,6 +1,6 @@
 const VISOES = [['classe', 'Classe'], ['tipo', 'Tipo'], ['instituicao', 'Instituição'], ['nome', 'Ativo'], ['moeda', 'Moeda']];
 const PAISES = [['Canadá', 'canada'], ['Brasil', 'brasil']];
-const QUADROS = [['classe', 'Classe'], ['quadro', 'Tipo'], ['instituicao', 'Instituição'], ['conta', 'Conta'], ['volatilidade', 'Volatilidade'], ['liquidez', 'Liquidez']];
+const QUADROS = [['classe', 'Classe'], ['alvo', 'Alvos'], ['quadro', 'Tipo'], ['instituicao', 'Instituição'], ['conta', 'Conta'], ['volatilidade', 'Volatilidade'], ['liquidez', 'Liquidez']];
 const OPCIONAIS = { conta: 'temConta', volatilidade: 'temVolatilidade', liquidez: 'temLiquidez' }; // só aparecem se a planilha tiver a coluna
 const NIVEIS = ['Low', 'Medium', 'High'];
 // Ordem fixa: cada tipo tem sempre a mesma cor (c1 a c8) na rosca.
@@ -263,7 +263,7 @@ function partesDe(itens, chave) {
   const resto = grupos.length > 8 ? grupos.splice(7).flatMap((g) => g.itens) : [];
   const porNivel = chave === 'volatilidade' || chave === 'liquidez';
   const ordem = chave === 'quadro' ? TIPOS : porNivel ? [...NIVEIS, 'Sem informação'] : grupos.map((g) => g.nome).sort((a, b) => a.localeCompare(b, 'pt'));
-  const partes = grupos.map((g) => ({ ...g, cor: ordem.indexOf(g.nome) + 1, dentro: chave === 'quadro' ? 'instituicao' : porNivel ? 'classe' : 'quadro' }));
+  const partes = grupos.map((g) => ({ ...g, cor: ordem.indexOf(g.nome) + 1, dentro: chave === 'quadro' || chave === 'classe' ? 'instituicao' : porNivel ? 'classe' : 'quadro' }));
   return resto.length ? [...partes, { nome: 'Outros', itens: resto, total: soma(resto), cor: 0, dentro: chave }] : partes;
 }
 
@@ -506,9 +506,9 @@ function desenhar() {
   const quadros = QUADROS.filter(([k]) => !OPCIONAIS[k] || estado.dados[OPCIONAIS[k]]);
   if (!quadros.some(([k]) => k === estado.quadro)) estado.quadro = 'classe';
   botoes('quadros', quadros, 'quadro');
-  $('alocacao').hidden = estado.quadro !== 'classe';
-  $('rosca').hidden = estado.quadro === 'classe';
-  if (estado.quadro === 'classe') desenharAlocacao(itens, total);
+  $('alocacao').hidden = estado.quadro !== 'alvo';
+  $('rosca').hidden = estado.quadro === 'alvo';
+  if (estado.quadro === 'alvo') desenharAlocacao(itens, total);
   else desenharRosca(itens, total);
   desenharAportes();
   desenharAposentadoria(total);

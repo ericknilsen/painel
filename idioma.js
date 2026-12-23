@@ -89,6 +89,7 @@ const INGLES = {
   'Canadá': 'Canada',
   'Brasil': 'Brazil',
   'Classe': 'Class',
+  'Alvos': 'Targets',
   'Tipo': 'Type',
   'Instituição': 'Institution',
   'Ativo': 'Asset',
