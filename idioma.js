@@ -81,7 +81,7 @@ const INGLES = {
   'Buscar pelo ticker, por exemplo {0}': 'Search by ticker, for example {0}',
   'Nenhum ativo com “{0}” no ticker': 'No asset with “{0}” in the ticker',
   'Patrimônio': 'Net worth',
-  'Informações extras': 'Extra information',
+  'Informações adicionais': 'Additional information',
   'Ativos na carteira': 'Holdings',
   'Ativos diferentes': 'Different holdings',
   'Posições em todas as contas': 'Positions across all accounts',
