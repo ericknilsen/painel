@@ -493,6 +493,13 @@ function desenhar() {
       linha(t('Faltam {0}', valor(Math.max(0, objetivo - total))), valor(objetivo), 'sub')));
   }
   $('patrimonio').replaceChildren(...blocos);
+
+  const { taxas, dolarReal } = estado.dados;
+  $('extras').replaceChildren(el('div', 'bloco', el('div', 'nome', t('Conversão de moeda')),
+    linha('1 USD', 'CAD ' + fmt(1 / taxas.USD, 4)),
+    linha('1 USD', 'BRL ' + fmt(dolarReal, 4)),
+    linha('1 CAD', 'BRL ' + fmt(taxas.BRL, 4)),
+    el('p', 'sub', t('Do Google Finance. Pode ter alguns minutos de atraso.'))));
 }
 
 // `partes` é a chave do texto e os valores dele, como em t().

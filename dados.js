@@ -150,7 +150,7 @@ function montarCarteira(abas) {
     temVolatilidade: temVolatilidade,
     temLiquidez: temLiquidez,
     temConta: itens.some((i) => !['Brasil', 'Previdência', 'Sem informação'].includes(i.conta)),
-    itens: itens, bens: bens, metas: metas, aportes: aportes, taxas: taxas, avisos: avisos,
+    itens: itens, bens: bens, metas: metas, aportes: aportes, taxas: taxas, dolarReal: cambio['USD/BRL'] || taxas.BRL / taxas.USD, avisos: avisos,
     objetivo: objetivo ? cartNumero_(objetivo.CAD) : null,
   };
 }
