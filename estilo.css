@@ -107,3 +107,10 @@ button:disabled { opacity: .45; cursor: default; }
 [hidden] { display: none !important; }
 #investir .caixa { padding-top: 14px; }
 #aportes .fatia { grid-template-columns: 132px 1fr 92px; }
+#aportes button { width: 100%; text-align: left; }
+#aportes .fatia > :last-child { text-align: right; }
+.opcoesClasse { padding: 4px 0 10px 12px; margin-bottom: 8px; border-left: 2px solid var(--line); }
+.ativo { padding: 10px 0; font-size: 15px; }
+.ativo .sub { font-size: 13px; }
+.onde { padding: 8px 0 4px 12px; border-top: 1px solid var(--line); font-size: 14px; }
+#aportes .acao, #aportes .campos button { width: auto; }

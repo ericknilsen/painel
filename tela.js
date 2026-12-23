@@ -4,7 +4,7 @@ const QUADROS = [['classe', 'Classe'], ['quadro', 'Tipo'], ['instituicao', 'Inst
 // Ordem fixa: cada tipo tem sempre a mesma cor (c1 a c8) na rosca.
 const TIPOS = ['ETFs de ações', 'ETFs de caixa', 'Conta e poupança', 'ETFs de renda fixa', 'Tesouro e CDB',
   'Previdência', 'Ações e FIIs do Brasil', 'Ouro, prata e cripto'];
-const estado = { quadro: 'classe', parte: null, quantia: '1000', dados: null, visao: 'tipo', pais: 'Tudo', moeda: 'CAD', abertos: new Set(), oculto: false, editando: null, gravado: null,
+const estado = { quadro: 'classe', parte: null, quantia: '1000', aporte: null, opcao: null, dados: null, visao: 'tipo', pais: 'Tudo', moeda: 'CAD', abertos: new Set(), oculto: false, editando: null, gravado: null,
   login: null, erro: null };
 const $ = (id) => document.getElementById(id);
 
@@ -80,34 +80,38 @@ function botao(rotulo, classe, acao) {
   return b;
 }
 
-async function gravar(item, para) {
+async function gravar(item, para, chave) {
   const token = Login.token();
   if (!token) throw erroT('Seu acesso expirou. Toque em Atualizar e tente de novo.');
   const de = item.quantidade;
   await gravarQuantidade(token, item.origem, de, para);
   estado.editando = null;
-  estado.gravado = { chave: chaveDe(item), de, para };
+  estado.gravado = { chave, de, para };
   await carregar();
   // A lista é reordenada pelo valor; mantém o ativo à vista.
   const aviso = document.querySelector('.gravado');
   if (aviso) aviso.scrollIntoView({ block: 'nearest' });
 }
 
-function formQuantidade(item) {
+// Com `compra`, o que se digita é somado à quantidade atual.
+function formQuantidade(item, chave, compra) {
   const campo = el('input');
   campo.inputMode = 'decimal';
   campo.autocomplete = 'off';
-  campo.value = item.quantidade.toLocaleString(Idioma.local(), { maximumFractionDigits: 20, useGrouping: false });
-  campo.setAttribute('aria-label', t('Nova quantidade de {0}', item.nome));
+  campo.value = compra ? '' : item.quantidade.toLocaleString(Idioma.local(), { maximumFractionDigits: 20, useGrouping: false });
+  campo.setAttribute('aria-label', t(compra ? 'Quantidade comprada de {0}' : 'Nova quantidade de {0}', item.nome));
   const previa = el('p', 'sub');
   previa.setAttribute('role', 'status');
   const salvar = el('button', 'salvar', t('Salvar'));
   const cancelar = botao(t('Cancelar'), '', () => { estado.editando = null; desenhar(); });
-  const novo = () => lerQuantidade(campo.value);
+  const novo = () => {
+    const n = lerQuantidade(campo.value);
+    return compra && n !== null ? Number((item.quantidade + n).toFixed(8)) : n;
+  };
   const conferir = () => {
     const n = novo();
     salvar.disabled = n === null || n === item.quantidade;
-    previa.textContent = n === null ? t('Digite só o número, por exemplo {0}', fmt(183.85, 2))
+    previa.textContent = n === null ? t(compra ? 'Digite quanto você comprou, por exemplo {0}' : 'Digite só o número, por exemplo {0}', fmt(compra ? 2.5 : 183.85, compra ? 1 : 2))
       : n === item.quantidade ? t('Quantidade atual: {0}', qtd(n)) : t('De {0} para {1}', qtd(item.quantidade), qtd(n));
   };
   campo.oninput = conferir;
@@ -120,7 +124,7 @@ function formQuantidade(item) {
     campo.disabled = salvar.disabled = cancelar.disabled = true;
     previa.textContent = t('Gravando na planilha…');
     try {
-      await gravar(item, n);
+      await gravar(item, n, chave);
     } catch (erro) {
       campo.disabled = salvar.disabled = cancelar.disabled = false;
       previa.textContent = erro.message;
@@ -130,11 +134,11 @@ function formQuantidade(item) {
 }
 
 // O que aparece embaixo do ativo: editar, formulário ou o resultado da última gravação.
-function edicao(item) {
-  const chave = chaveDe(item);
-  if (!chave || estado.oculto) return [];
-  if (estado.editando === chave) return [formQuantidade(item)];
-  const abrir = botao(t('Editar quantidade'), 'acao', () => {
+function edicao(item, compra = false) {
+  if (!item.origem || estado.oculto) return [];
+  const chave = (compra ? 'compra ' : '') + chaveDe(item);
+  if (estado.editando === chave) return [formQuantidade(item, chave, compra)];
+  const abrir = botao(t(compra ? 'Registrar compra' : 'Editar quantidade'), 'acao', () => {
     estado.editando = chave;
     estado.gravado = null;
     desenhar();
@@ -149,7 +153,7 @@ function edicao(item) {
   const desfazer = botao(t('Desfazer'), 'acao', async () => {
     desfazer.disabled = true;
     try {
-      await gravar(item, g.de);
+      await gravar(item, g.de, chave);
     } catch (erro) {
       aviso.textContent = erro.message;
       desfazer.disabled = false;
@@ -251,6 +255,29 @@ function dividirAporte(aportes, cad) {
   }
 }
 
+// Ativos da classe que já estão na carteira, com quanto `cad` compra de cada um, se for tudo nele.
+function opcoesDe(classe, cad) {
+  const itens = estado.dados.itens.filter((i) => i.classe === classe && i.quantidade !== null && i.preco);
+  const texto = cad ? t('Ativos que você já tem nesta classe, e quanto {0} compram de cada um', valorVisivel(cad)) : t('Ativos que você já tem nesta classe');
+  return el('div', 'opcoesClasse', el('p', 'sub', texto), ...agrupar(itens, 'nome').map((g) => {
+    const i = g.itens[0];
+    const unidades = (cad || 0) * estado.dados.taxas[i.moeda] / i.preco;
+    const aberto = estado.opcao === g.nome;
+    const cab = el('button', 'ativo',
+      linha(g.nome, cad ? '≈ ' + unidades.toLocaleString(Idioma.local(), unidades < 1 ? { maximumSignificantDigits: 3 } : { maximumFractionDigits: 2 }) : '', 'nome'),
+      linha(termo(i.descricao), i.moeda + ' ' + fmt(i.preco, 2) + (typeof i.mer === 'number' && i.mer ? ' · MER ' + pct(i.mer / 100, 2) : ''), 'sub'));
+    cab.type = 'button';
+    cab.setAttribute('aria-expanded', aberto);
+    cab.onclick = () => { estado.opcao = aberto ? null : g.nome; estado.editando = estado.gravado = null; desenharAportes(); focar('.ativo[data-nome="' + CSS.escape(g.nome) + '"]'); };
+    cab.dataset.nome = g.nome;
+    return el('div', '', cab, ...(aberto ? g.itens.map((x) => el('div', 'onde',
+      linha([x.instituicao, x.conta].filter((c) => !['Brasil', 'Sem informação'].includes(c)).join(' · ') || t('Sem informação'),
+        t('tem {0}', estado.oculto ? '••••' : qtd(x.quantidade))), ...edicao(x, true))) : []));
+  }));
+}
+const valorVisivel = (cad) => estado.moeda + ' ' + fmt(cad * estado.dados.taxas[estado.moeda], 0);
+const focar = (seletor) => { const e = $('aportes').querySelector(seletor); if (e) e.focus({ preventScroll: true }); };
+
 // Como dividir o próximo investimento. A largura toda da barra é 100%.
 function desenharAportes() {
   const { aportes } = estado.dados;
@@ -266,10 +293,21 @@ function desenharAportes() {
     const fracao = n ? a.cad * taxa / n : a.parte;
     const i = el('i', 'canada');
     i.style.width = Math.min(1, fracao) * 100 + '%';
-    return el('div', 'fatia',
+    const aberta = estado.aporte === a.classe;
+    const cab = el('button', 'fatia',
       el('div', '', el('div', 'nome', termo(a.classe)), el('div', 'sub', a.cheia ? t('chega ao alvo') : a.falta === null ? '' : t('{0} abaixo do alvo', pct(a.falta)))),
       el('div', 'trilho', i),
       el('div', '', el('div', 'nome', n === null ? '' : estado.moeda + ' ' + fmt(n && a.cad * taxa, 0)), el('div', 'sub', pct(fracao))));
+    cab.type = 'button';
+    cab.setAttribute('aria-expanded', aberta);
+    cab.dataset.nome = a.classe;
+    cab.onclick = () => {
+      estado.aporte = aberta ? null : a.classe;
+      estado.opcao = estado.editando = estado.gravado = null;
+      desenharAportes();
+      focar('.fatia[data-nome="' + CSS.escape(a.classe) + '"]');
+    };
+    return aberta ? el('div', '', cab, opcoesDe(a.classe, n && a.cad)) : cab;
   }));
 }
 
