@@ -77,6 +77,7 @@ const INGLES = {
   'A planilha mudou desde a última leitura. Nada foi apagado.': 'The sheet changed since it was last read. Nothing was deleted.',
   '{0} foi adicionado à planilha.': '{0} was added to the sheet.',
   'Buscar ativo': 'Search asset',
+  'Ver todos': 'Show all',
   'Buscar pelo ticker, por exemplo {0}': 'Search by ticker, for example {0}',
   'Nenhum ativo com “{0}” no ticker': 'No asset with “{0}” in the ticker',
   'Patrimônio': 'Net worth',

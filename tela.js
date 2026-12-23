@@ -7,7 +7,7 @@ const COR_VOLATILIDADE = { Low: 1, Medium: 4, High: 8 }; // azul, amarelo e verm
 // Ordem fixa: cada tipo tem sempre a mesma cor (c1 a c8) na rosca.
 const TIPOS = ['ETFs de ações', 'ETFs de caixa', 'Conta e poupança', 'ETFs de renda fixa', 'Tesouro e CDB',
   'Previdência', 'Ações e FIIs do Brasil', 'Ouro, prata e cripto'];
-const estado = { quadro: 'classe', parte: null, quantia: '1000', aporte: null, opcao: null, simulado: {}, busca: '', dados: null, visao: 'tipo', pais: 'Tudo', moeda: 'CAD', abertos: new Set(), oculto: false, editando: null, gravado: null,
+const estado = { quadro: 'classe', parte: null, quantia: '1000', aporte: null, opcao: null, recorte: null, simulado: {}, busca: '', dados: null, visao: 'tipo', pais: 'Tudo', moeda: 'CAD', abertos: new Set(), oculto: false, editando: null, gravado: null,
   login: null, erro: null };
 const $ = (id) => document.getElementById(id);
 
@@ -217,13 +217,42 @@ function buscar(texto) {
   return agrupar(estado.dados.itens.filter((i) => simples(i.nome).includes(b)), 'nome').sort((x, y) => ordem(x) - ordem(y));
 }
 
-// Durante a busca, vale a carteira toda: os filtros de país e de grupo somem.
+const noRecorte = (i) => estado.recorte.every(([chave, nome]) => i[chave] === nome);
+
+// Mostra na lista só os ativos de um item da alocação, por exemplo Caixa na Wealthsimple. `recorte` é uma lista de [coluna, valor].
+function verAtivos(recorte) {
+  estado.recorte = recorte;
+  estado.busca = $('busca').value = '';
+  estado.editando = estado.gravado = null;
+  const grupos = agrupar(estado.dados.itens.filter(noRecorte), 'nome');
+  estado.abertos = new Set(grupos.length === 1 ? [grupos[0].nome] : []);
+  desenharLista();
+  $('recorte').focus({ preventScroll: true });
+  $('ativos').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
+
+function desenharRecorte(itens) {
+  $('recorte').hidden = !estado.recorte;
+  $('recorte').replaceChildren(...(estado.recorte ? [
+    el('div', '', el('div', 'nome', estado.recorte.map(([, nome]) => termo(t(nome))).join(' · ')), el('div', 'sub', valor(soma(itens)))),
+    botao(t('Ver todos'), 'acao', () => {
+      estado.recorte = estado.editando = estado.gravado = null;
+      estado.abertos.clear();
+      desenharLista();
+    })] : []));
+}
+
+// Durante a busca, vale a carteira toda: os filtros de país e de grupo somem. Com um recorte da alocação, também.
 function desenharLista() {
   const busca = estado.busca.trim();
-  const visao = busca ? 'nome' : estado.visao;
+  // O recorte acaba se nenhum ativo couber mais nele.
+  if (estado.recorte && !estado.dados.itens.some(noRecorte)) estado.recorte = null;
+  const { recorte } = estado;
+  const visao = busca || recorte ? 'nome' : estado.visao;
   $('busca').placeholder = t('Buscar pelo ticker, por exemplo {0}', 'VT');
-  $('filtro').hidden = $('visoes').parentElement.hidden = Boolean(busca);
-  const itens = estado.dados.itens.filter((i) => busca || estado.pais === 'Tudo' || i.pais === estado.pais);
+  $('filtro').hidden = $('visoes').parentElement.hidden = Boolean(busca || recorte);
+  const itens = estado.dados.itens.filter((i) => recorte ? noRecorte(i) : busca || estado.pais === 'Tudo' || i.pais === estado.pais);
+  desenharRecorte(itens);
   const total = soma(itens);
   const grupos = busca ? buscar(busca) : agrupar(itens, visao);
   const maior = Math.max(0, ...grupos.map((g) => g.total));
@@ -456,7 +485,14 @@ function desenharRosca(itens, total) {
     if (p !== aberta) return cab;
     return el('div', '', cab, el('div', 'dentro', el('p', 'sub', t('Composição, em % de {0}', nomeDe(p))),
       ...agrupar(p.itens, p.dentro).filter((g) => g.total > 0)
-        .map((g) => linha(p.dentro === 'instituicao' ? comIcone(g.nome, nomeDe(g)) : nomeDe(g), valor(g.total) + ' · ' + pct(parte(g.total, p.total))))));
+        .map((g) => {
+          const b = el('button', 'linha ir', el('span', '', p.dentro === 'instituicao' ? comIcone(g.nome, nomeDe(g)) : nomeDe(g)),
+            el('span', '', valor(g.total) + ' · ' + pct(parte(g.total, p.total))));
+          b.type = 'button';
+          // Em "Outros", cada linha já é um grupo inteiro da visão.
+          b.onclick = () => verAtivos(p.dentro === estado.quadro ? [[p.dentro, g.nome]] : [[estado.quadro, p.nome], [p.dentro, g.nome]]);
+          return b;
+        })));
   }));
   $('rosca').replaceChildren(el('div', 'anel' + (icones ? ' fino' : ''), s, centro), lista);
   lista.classList.toggle('comMarcas', icones);
@@ -663,6 +699,7 @@ $('idioma').onclick = () => {
 $('quantia').oninput = () => { estado.quantia = $('quantia').value; desenharAportes(); };
 $('busca').oninput = () => {
   estado.busca = $('busca').value;
+  estado.recorte = null;
   estado.editando = estado.gravado = null;
   // Já abre o ativo quando só sobra um ou o ticker está completo.
   const achados = estado.busca.trim() ? buscar(estado.busca) : [];
