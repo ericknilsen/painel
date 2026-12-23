@@ -62,7 +62,7 @@ function montarCarteira(abas) {
 
   // Onde está a quantidade e quais células identificam o ativo naquela linha.
   const origem = (l, quantidade, ids) => (typeof l[quantidade] !== 'number' ? null : {
-    aba: l._aba, linha: l._linha, coluna: l._colunas[quantidade], confere: ids.map((c) => [l._colunas[c], cartTexto_(l[c])]),
+    aba: l._aba, linha: l._linha, coluna: l._colunas[quantidade], confere: ids.map((c) => [l._colunas[c], cartTexto_(l[c])]).concat(l._conta ? [[l._colunaConta, l._conta]] : []),
   });
 
   ler('ETFs', ['Class', 'Ticket', 'Description', 'Quantity', 'Currency', 'Value', 'Total (CAD)', 'MER (%)', 'Broker'])
@@ -137,7 +137,7 @@ function cartLerAba_(valores, nome, colunas, avisos) {
   const conta = nomes.findIndex((n) => /^(account|account type|conta|tipo de conta)$/i.test(n));
   const letras = Object.fromEntries(colunas.map((c) => [c, String.fromCharCode(65 + nomes.indexOf(c))]));
   return valores.slice(inicio + 1).map((l, k) => {
-    const o = { _aba: nome, _linha: inicio + 2 + k, _colunas: letras, _conta: conta < 0 ? '' : cartTexto_(l[conta]) };
+    const o = { _aba: nome, _linha: inicio + 2 + k, _colunas: letras, _conta: conta < 0 ? '' : cartTexto_(l[conta]), _colunaConta: String.fromCharCode(65 + conta) };
     colunas.forEach((c) => {
       const v = l[nomes.indexOf(c)];
       o[c] = typeof v === 'number' ? v : cartTexto_(v);

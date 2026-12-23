@@ -179,7 +179,8 @@ function desenharLista() {
         const detalhe = i.quantidade === null || i.preco === null ? termo(i.descricao)
           : (estado.oculto ? '••••' : qtd(i.quantidade)) +
             ' × ' + i.moeda + ' ' + fmt(i.preco, 2);
-        const nome = [i.nome, 'Sem informação'].includes(i.instituicao) ? i.nome : i.nome + ' · ' + i.instituicao;
+        const conta = ['Brasil', 'Previdência', 'Sem informação'].includes(i.conta) ? '' : i.conta;
+        const nome = [i.nome, ![i.nome, 'Sem informação'].includes(i.instituicao) && i.instituicao, conta].filter(Boolean).join(' · ');
         return el('div', 'item', linha(nome, valor(i.cad)), linha(detalhe, pct(parte(i.cad || 0, total), 2), 'sub'), ...edicao(i));
       })));
     }
