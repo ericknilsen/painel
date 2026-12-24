@@ -62,9 +62,8 @@ function desenharEvolucao() {
   $('evolucao').hidden = !fotos.length && !estado.erroFoto;
   if ($('evolucao').hidden) return;
   const anos = new Map(fotos.map((f) => [f.mes.slice(0, 4), f]));
-  const porAno = estado.periodo === 'ano' && anos.size > 1;
-  $('periodos').hidden = anos.size < 2;
-  $('periodos').replaceChildren(...[['mes', 'Por mês'], ['ano', 'Por ano']].map(([k, rotulo]) => {
+  const porAno = estado.periodo === 'ano';
+  $('periodos').replaceChildren(...[['mes', 'Últimos 12 meses'], ['ano', 'Por ano']].map(([k, rotulo]) => {
     const b = botao(t(rotulo), '', () => { estado.periodo = k; desenharEvolucao(); });
     b.setAttribute('aria-pressed', porAno === (k === 'ano'));
     return b;
@@ -86,7 +85,7 @@ function desenharEvolucao() {
     if (mudou) mudou.title = '';
     bloco.append(linha(nome(ultima), quantoFoto(ultima.total), 'nome'),
       linha(ultima.investimentos === null ? '' : t('Investimentos') + ': ' + quantoFoto(ultima.investimentos), mudou, 'sub'),
-      graficoLinha(pontos.slice(-24), nome, curto));
+      graficoLinha(porAno ? pontos : pontos.filter((f) => f.x > ultima.x - 12), nome, curto));
   }
   $('fotos').replaceChildren(...(estado.erroFoto ? [el('p', 'sub bloco', t('Não consegui salvar a foto deste mês.') + ' ' + estado.erroFoto)] : []), ...(ultima ? [bloco] : []));
 }
