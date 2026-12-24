@@ -235,3 +235,4 @@ h2 + .conta { margin-top: 0; }
 .conta .tocavel { font-size: inherit; padding: 10px 0 0; margin-top: 10px; }
 .campo input[type=date] { -webkit-appearance: none; appearance: none; min-width: 0; text-align: left; }
 .campo input::-webkit-date-and-time-value { text-align: left; }
+@media (max-width: 400px) { main > .topo { gap: 6px; } main > .topo button { padding: 0 4px; } main > .topo h1 { white-space: nowrap; } }

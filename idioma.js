@@ -1,6 +1,6 @@
 // Português e inglês. A chave é o texto em português; {0}, {1} são trocados por valores.
 const INGLES = {
-  'Minha carteira': 'My portfolio',
+  'Minhas finanças': 'My finances',
   'Investimentos': 'Investments',
   'Ocultar': 'Hide',
   'Mostrar': 'Show',
@@ -171,7 +171,7 @@ const INGLES = {
   'Gravando na planilha…': 'Saving to the sheet…',
   'Gravado: {0} → {1}': 'Saved: {0} → {1}',
   'Não consegui ler a planilha': 'Could not read the sheet',
-  'Entre para ver a sua carteira.': 'Sign in to see your portfolio.',
+  'Entre para ver as suas finanças.': 'Sign in to see your finances.',
   'Seu acesso expirou. Entre de novo.': 'Your access has expired. Sign in again.',
   'Seu acesso expirou. Toque em Atualizar e tente de novo.': 'Your access has expired. Tap Refresh and try again.',
   'Falta configurar o login do Google.': 'Google sign-in is not set up yet.',
@@ -231,7 +231,7 @@ const Idioma = {
   // Textos fixos da página, marcados com data-t e data-rotulo.
   aplicar() {
     document.documentElement.lang = Idioma.atual === 'en' ? 'en' : 'pt-BR';
-    document.title = t('Minha carteira');
+    document.title = t('Minhas finanças');
     Tema.aplicar();
     document.querySelectorAll('[data-t]').forEach((e) => { e.textContent = t(e.dataset.t); });
     document.querySelectorAll('[data-rotulo]').forEach((e) => e.setAttribute('aria-label', t(e.dataset.rotulo)));

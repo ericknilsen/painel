@@ -673,7 +673,7 @@ function pedirLogin(mensagem) {
 
 async function carregar() {
   const token = Login.token();
-  if (!token) return Login.jaEntrou() ? Login.entrar(true) : pedirLogin('Entre para ver a sua carteira.');
+  if (!token) return Login.jaEntrou() ? Login.entrar(true) : pedirLogin('Entre para ver as suas finanças.');
   $('atualizar').disabled = true;
   $('atualizar').textContent = t('Lendo…');
   mostrarTela();
@@ -740,5 +740,5 @@ $('ocultar').onclick = () => {
 
 Idioma.aplicar();
 if (!CONFIG.cliente) mostrarErro(['Falta configurar o login do Google.']);
-else if (Login.receber() === 'erro') pedirLogin('Entre para ver a sua carteira.');
+else if (Login.receber() === 'erro') pedirLogin('Entre para ver as suas finanças.');
 else carregar();
