@@ -18,7 +18,7 @@ function dataDaPlanilha(v) {
 }
 
 async function lerGastos(token) {
-  const abas = ['Expenses', 'Income', 'Paid', 'Aggregate'];
+  const abas = ['Expenses', 'Paid', 'Aggregate'];
   const p = new URLSearchParams({ valueRenderOption: 'UNFORMATTED_VALUE' });
   abas.forEach((a) => p.append('ranges', "'" + a + "'"));
   const faixas = (await pedirPlanilha(token, '/values:batchGet?' + p, {}, CONFIG.gastos)).valueRanges;
@@ -38,11 +38,10 @@ function montarGastos(abas) {
   const preenchida = (l) => cartTexto_(l.Item) || cartTexto_(l.Value);
   const gastos = ler('Expenses', ['Type', 'Item', 'Value', 'Person', 'Date']).filter(preenchida).flatMap(comData);
   const pagos = ler('Paid', ['Person', 'Item', 'Value', 'Date']).filter(preenchida).flatMap(comData);
-  const renda = ler('Income', ['Person', 'Value']).reduce((s, l) => s + (cartNumero_(l.Value) || 0), 0);
   const partes = ler('Aggregate', ['Person', 'Proportion']).map((l) => ({ nome: cartTexto_(l.Person), parte: cartNumero_(l.Proportion) }))
     .filter((l) => l.nome && l.parte !== null);
   if (fora) avisos.push(['Lançamentos sem valor ou sem data, fora da conta: {0}', fora]);
-  return { gastos, pagos, renda, partes, avisos };
+  return { gastos, pagos, partes, avisos };
 }
 
 // Mesma conta da aba Aggregate: o que cada um gastou e pagou ao outro, contra a parte que lhe cabe.
@@ -126,11 +125,8 @@ function desenharGastos() {
   }
 
   const secoes = [...avisos, cabeca, el('div', 'total', grana(total)), el('p', 'sub', comparacao)];
-  if (dados.renda) {
-    const sobra = dados.renda - total - extra;
-    secoes.push(el('div', 'caixa bloco conta', linha(t('Gastos'), grana(total)),
-      ...(extra ? [linha(t('Pagamento extra da casa'), grana(extra))] : []),
-      linha(t(sobra < 0 ? 'Faltou' : mes === atual ? 'Sobra até agora' : 'Sobrou'), grana(Math.abs(sobra)), 'nome')));
+  if (extra) {
+    secoes.push(el('div', 'caixa bloco conta', linha(t('Gastos'), grana(total)), linha(t('Pagamento extra da casa'), grana(extra))));
   }
   secoes.push(el('h2', '', t('Categorias')), categorias(consumo, total), el('h2', '', t('Evolução dos gastos')), abasDoGrafico(),
     estado.periodoGastos === 'ano' ? porAno(dados.gastos, atual) : dozeMeses(dados.gastos, meses, atual, irPara));
