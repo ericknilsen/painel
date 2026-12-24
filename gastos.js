@@ -134,10 +134,36 @@ function desenharGastos() {
 
   const conta = acerto(dados.gastos, dados.pagos, dados.partes);
   if (conta) {
-    secoes.push(el('h2', '', t('Acerto')), el('div', 'caixa bloco nome',
-      conta.valor < 0.005 ? t('Tudo certo') : t('{0} deve {1} a {2}', conta.deve, grana(conta.valor, 2), conta.recebe)));
+    const certo = conta.valor < 0.005;
+    secoes.push(el('h2', '', t('Acerto')), el('div', 'caixa bloco',
+      el('div', 'nome', certo ? t('Tudo certo') : t('{0} deve {1} a {2}', conta.deve, grana(conta.valor, 2), conta.recebe)),
+      ...(certo ? [] : transferir(conta.valor))));
   }
   caixa.replaceChildren(...secoes);
+}
+
+// O endereço do celular abre o aplicativo do banco; sem ele instalado, não mostra nada útil. Por isso a dica leva ao site.
+const BANCO = { site: 'https://secure.royalbank.com/statics/login-service-ui/index#/full/signin?LANGUAGE=ENGLISH', app: 'https://mobile.rbcroyalbank.com/' };
+
+// Copia o valor e abre o banco. Quem envia o dinheiro é a pessoa, lá dentro.
+function transferir(valor) {
+  const externo = (rotulo, classe, href) => {
+    const a = el('a', classe, rotulo);
+    Object.assign(a, { href, target: '_blank', rel: 'noopener noreferrer' });
+    return a;
+  };
+  const celular = /iPhone|iPad|Android/.test(navigator.userAgent);
+  const dica = el('p', 'sub');
+  dica.setAttribute('role', 'status');
+  const abrir = externo(t('Transferir pelo RBC'), 'conferir abrirBanco', celular ? BANCO.app : BANCO.site);
+  abrir.onclick = async () => {
+    let copiou = true;
+    try { await navigator.clipboard.writeText(valor.toFixed(2)); } catch { copiou = false; }
+    dica.replaceChildren((copiou ? t('Valor copiado: {0}.', grana(valor, 2)) : t('Não consegui copiar. O valor é {0}.', grana(valor, 2)))
+      + ' ' + t('No RBC, toque em Move Money e depois em Send an Interac e-Transfer.'),
+      ...(celular ? [' ', externo(t('O app não abriu? Entre pelo site.'), '', BANCO.site)] : []));
+  };
+  return [abrir, dica];
 }
 
 // Uma linha por categoria; ao tocar, abre os lançamentos do mês.
