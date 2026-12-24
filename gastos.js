@@ -245,13 +245,13 @@ function ultimosDoze(gastos, meses, atual) {
 const LIMITE = 0.7; // parte da renda
 const PERTO = 0.8; // parte do limite a partir da qual o painel avisa
 
-// Quanto do limite o mês usou. Vira alerta perto do limite, no mês em andamento, ou acima dele, em qualquer mês.
+// Quanto do limite o mês usou. Vira alerta perto do limite ou acima dele.
 function usoDoLimite(total, limite, emAndamento) {
   if (!(limite > 0)) return [];
   const uso = total / limite;
   const quanto = Math.floor(uso * 100 + 1e-9);
   if (total > limite) return [el('p', 'aviso', t('Atenção: você passou {0} do limite de {1}.', grana(total - limite), grana(limite)))];
-  if (emAndamento && uso >= PERTO) return [el('p', 'aviso perto', t('Cuidado: você já usou {0}% do limite de {1}.', quanto, grana(limite)))];
+  if (uso >= PERTO) return [el('p', 'aviso perto', t(emAndamento ? 'Cuidado: você já usou {0}% do limite de {1}.' : 'Este mês chegou a {0}% do limite de {1}.', quanto, grana(limite)))];
   return [el('p', 'sub', t('{0}% do limite de {1}', quanto, grana(limite)))];
 }
 

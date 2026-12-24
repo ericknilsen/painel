@@ -91,6 +91,7 @@ const INGLES = {
   '{0} lançamentos': '{0} entries',
   'Média por mês': 'Monthly average',
   '{0}% do limite de {1}': '{0}% of the {1} limit',
+  'Este mês chegou a {0}% do limite de {1}.': 'This month reached {0}% of the {1} limit.',
   'Cuidado: você já usou {0}% do limite de {1}.': 'Careful: you have used {0}% of the {1} limit.',
   'Atenção: você passou {0} do limite de {1}.': 'Heads up: you are {0} over the {1} limit.',
   '{0} a mais que a média de {1} por mês': '{0} more than the {1} monthly average',
