@@ -679,7 +679,7 @@ async function carregar() {
     estado.login = estado.erro = null;
     estado.foto = fotoDe(estado.dados);
     desenhar();
-    guardarFoto(token);
+    buscarHistorico(token);
   } catch (e) {
     if (e.status === 401) { Login.esquecer(); return pedirLogin('Seu acesso expirou. Entre de novo.'); }
     if (e.status === 403 || e.status === 404) { Login.esquecer(); pedirLogin('Não consegui ler a planilha'); }

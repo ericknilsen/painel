@@ -1,7 +1,6 @@
-// Foto mensal da carteira, na planilha CONFIG.historico: uma linha por mês, sempre em CAD.
-// A linha do mês atual é regravada a cada leitura; quando o mês vira, ela fica como estava.
+// Fotos mensais da carteira, na planilha CONFIG.historico: uma linha por mês, sempre em CAD.
+// Quem grava é um script agendado dentro da própria planilha, todo dia 1º. O painel só lê.
 const ABA_HISTORICO = 'Histórico';
-const COLUNAS_FOTO = ['Mês', 'Atualizado em', 'Investimentos', 'Outros bens', 'Patrimônio', 'CAD/USD', 'CAD/BRL'];
 
 // null se faltar algum valor: uma foto incompleta estragaria a comparação.
 function fotoDe(dados, hoje = new Date()) {
@@ -20,20 +19,6 @@ function fotoDe(dados, hoje = new Date()) {
 async function lerHistorico(token) {
   const p = new URLSearchParams({ valueRenderOption: 'UNFORMATTED_VALUE', ranges: "'" + ABA_HISTORICO + "'" });
   return (await pedirPlanilha(token, '/values:batchGet?' + p, {}, CONFIG.historico)).valueRanges[0].values || [];
-}
-
-// Grava a foto na linha do mês, ou na primeira livre. Classe ou instituição nova ganha uma coluna no fim.
-async function salvarFoto(token, foto, linhas) {
-  const atuais = (linhas[0] || []).map(cartTexto_);
-  if (COLUNAS_FOTO.some((c, i) => atuais[i] !== c)) throw erroT('As colunas da aba {0} mudaram. Nada foi gravado.', ABA_HISTORICO);
-  const colunas = [...atuais, ...[...foto.keys()].filter((c) => !atuais.includes(c))];
-  const achada = linhas.findIndex((l) => cartTexto_(l[0]) === foto.get('Mês'));
-  const linha = (achada < 0 ? linhas.length : achada) + 1;
-  // null não mexe na célula: vale para colunas que não são da foto.
-  const valores = colunas.map((c) => foto.get(c) ?? (/^(Classe|Instituição): /.test(c) ? 0 : null));
-  const faixa = (l, v) => ({ range: "'" + ABA_HISTORICO + "'!" + l + ':' + l, values: [v] });
-  await pedirPlanilha(token, '/values:batchUpdate', { method: 'POST',
-    body: JSON.stringify({ valueInputOption: 'RAW', data: [...(colunas.length > atuais.length ? [faixa(1, colunas)] : []), faixa(linha, valores)] }) }, CONFIG.historico);
 }
 
 // Fotos da planilha, da mais antiga para a mais nova, com a de agora no lugar da do mês atual.
@@ -92,7 +77,7 @@ function desenharEvolucao() {
       }),
       graficoLinha(porAno ? pontos : pontos.filter((f) => f.x > ultima.x - 12), nome, curto));
   }
-  $('fotos').replaceChildren(...(estado.erroFoto ? [el('p', 'sub bloco', t('Não consegui salvar a foto deste mês.') + ' ' + estado.erroFoto)] : []), ...(ultima ? [bloco] : []));
+  $('fotos').replaceChildren(...(estado.erroFoto ? [el('p', 'sub bloco', t('Não consegui ler o histórico.') + ' ' + estado.erroFoto)] : []), ...(ultima ? [bloco] : []));
 }
 
 const SERIES = [['total', 'Patrimônio', 'c1'], ['investimentos', 'Investimentos', 'c2']];
@@ -163,11 +148,10 @@ function graficoLinha(pontos, nome, curto) {
   return g;
 }
 
-// Depois de cada leitura: guarda a foto sem atrasar a tela.
-async function guardarFoto(token) {
+// Depois de cada leitura, sem atrasar a tela.
+async function buscarHistorico(token) {
   try {
-    const linhas = estado.historico = await lerHistorico(token);
-    if (estado.foto) await salvarFoto(token, estado.foto, linhas);
+    estado.historico = await lerHistorico(token);
     estado.erroFoto = null;
   } catch (e) {
     estado.erroFoto = e.message;
