@@ -134,27 +134,37 @@ function desenharGastos() {
 }
 
 // O endereço do celular abre o aplicativo do banco; sem ele instalado, não mostra nada útil. Por isso a dica leva ao site.
-const BANCO = { site: 'https://secure.royalbank.com/statics/login-service-ui/index#/full/signin?LANGUAGE=ENGLISH', app: 'https://mobile.rbcroyalbank.com/' };
+// No celular o link abre o app; no computador, o site do banco.
+const BANCOS = [
+  { nome: 'RBC', app: 'https://mobile.rbcroyalbank.com/', site: 'https://secure.royalbank.com/statics/login-service-ui/index#/full/signin?LANGUAGE=ENGLISH',
+    passos: 'No RBC, toque em Move Money e depois em Send an Interac e-Transfer.' },
+  { nome: 'Wealthsimple', app: 'https://app.wealthsimple.com/74rd/', site: 'https://my.wealthsimple.com/app/login',
+    passos: 'Na Wealthsimple, abra a sua conta corrente e toque em Interac e-Transfer.' },
+];
 
-// Copia o valor e abre o banco. Quem envia o dinheiro é a pessoa, lá dentro.
+// Copia o valor e abre o banco escolhido. Quem envia o dinheiro é a pessoa, lá dentro.
 function transferir(valor) {
-  const externo = (rotulo, classe, href) => {
-    const a = el('a', classe, rotulo);
+  const externo = (conteudo, classe, href) => {
+    const a = el('a', classe, conteudo);
     Object.assign(a, { href, target: '_blank', rel: 'noopener noreferrer' });
     return a;
   };
   const celular = /iPhone|iPad|Android/.test(navigator.userAgent);
   const dica = el('p', 'sub');
   dica.setAttribute('role', 'status');
-  const abrir = externo(t('Transferir pelo RBC'), 'conferir abrirBanco', celular ? BANCO.app : BANCO.site);
-  abrir.onclick = async () => {
-    let copiou = true;
-    try { await navigator.clipboard.writeText(valor.toFixed(2)); } catch { copiou = false; }
-    dica.replaceChildren((copiou ? t('Valor copiado: {0}.', grana(valor, 2)) : t('Não consegui copiar. O valor é {0}.', grana(valor, 2)))
-      + ' ' + t('No RBC, toque em Move Money e depois em Send an Interac e-Transfer.'),
-      ...(celular ? [' ', externo(t('O app não abriu? Entre pelo site.'), '', BANCO.site)] : []));
-  };
-  return [abrir, dica];
+  const opcoes = BANCOS.map((banco) => {
+    const abrir = externo(estado.dados ? comIcone(banco.nome, banco.nome) : banco.nome, 'conferir abrirBanco', celular ? banco.app : banco.site);
+    abrir.setAttribute('aria-label', t('Transferir por {0}', banco.nome));
+    abrir.onclick = async () => {
+      let copiou = true;
+      try { await navigator.clipboard.writeText(valor.toFixed(2)); } catch { copiou = false; }
+      dica.replaceChildren((copiou ? t('Valor copiado: {0}.', grana(valor, 2)) : t('Não consegui copiar. O valor é {0}.', grana(valor, 2)))
+        + ' ' + t(banco.passos),
+        ...(celular ? [' ', externo(t('O app não abriu? Entre pelo site.'), '', banco.site)] : []));
+    };
+    return abrir;
+  });
+  return [el('p', 'sub', t('Transferir por')), el('div', 'bancos', ...opcoes), dica];
 }
 
 // Um lançamento; ao tocar, abre para alterar.

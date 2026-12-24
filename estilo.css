@@ -225,9 +225,10 @@ main:not([data-tela=gastos]) #gastos, main[data-tela=gastos] .soInvestir { displ
 .mediaMes { border-top: 2px dashed var(--ink); }
 .limite { border-top: 2px solid var(--alert); }
 .amostra { display: inline-block; width: 18px; margin-right: 8px; vertical-align: middle; }
-.abrirBanco { display: flex; align-items: center; justify-content: center; margin-top: 12px; color: var(--ink); font-weight: 600; text-decoration: none; }
-.abrirBanco + .sub:not(:empty) { margin-top: 10px; }
-.abrirBanco + .sub a { color: var(--azul); }
+.abrirBanco { display: flex; align-items: center; justify-content: center; color: var(--ink); font-weight: 600; text-decoration: none; }
+.bancos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+.bancos + .sub:not(:empty) { margin-top: 10px; }
+.bancos + .sub a { color: var(--azul); }
 .tocavel { display: block; width: 100%; text-align: left; }
 .tocavel .linha > :last-child::after { content: '›'; margin-left: 8px; color: var(--ink-2); }
 .campo input[type=date] { -webkit-appearance: none; appearance: none; min-width: 0; text-align: left; }

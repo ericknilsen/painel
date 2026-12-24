@@ -686,6 +686,7 @@ async function carregar() {
     estado.login = estado.erro = null;
     estado.foto = fotoDe(estado.dados);
     desenhar();
+    if (estado.tela === 'gastos' && estado.gastos) desenharGastos(); // agora com os ícones dos bancos
     buscarHistorico(token);
     await gastos;
   } catch (e) {
