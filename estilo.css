@@ -230,3 +230,8 @@ h2 + .conta { margin-top: 0; }
 .abrirBanco { display: flex; align-items: center; justify-content: center; margin-top: 12px; color: var(--ink); font-weight: 600; text-decoration: none; }
 .abrirBanco + .sub:not(:empty) { margin-top: 10px; }
 .abrirBanco + .sub a { color: var(--azul); }
+.tocavel { display: block; width: 100%; text-align: left; }
+.tocavel .linha > :last-child::after { content: '›'; margin-left: 8px; color: var(--ink-2); }
+.conta .tocavel { font-size: inherit; padding: 10px 0 0; margin-top: 10px; }
+.campo input[type=date] { -webkit-appearance: none; appearance: none; min-width: 0; text-align: left; }
+.campo input::-webkit-date-and-time-value { text-align: left; }

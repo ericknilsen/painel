@@ -1,4 +1,4 @@
-// Aba Gastos: lê a planilha CONFIG.gastos, dividida entre duas pessoas. Só leitura, sempre em CAD.
+// Aba Gastos: lê a planilha CONFIG.gastos, dividida entre duas pessoas, sempre em CAD. Quem grava é lancar.js.
 const TIPOS_GASTO = { House: ['Casa', 'House', 1], Groceries: ['Mercado', 'Groceries', 2], Car: ['Carro', 'Car', 3], Utilities: ['Contas', 'Utilities', 4], Other: ['Outros', 'Other', 5] };
 const nomeGasto = (tipo) => (Object.hasOwn(TIPOS_GASTO, tipo) ? TIPOS_GASTO[tipo][Idioma.atual === 'en' ? 1 : 0] : tipo);
 // O pagamento extra abate a dívida da casa: é dinheiro guardado, não consumo.
@@ -33,7 +33,8 @@ function montarGastos(abas) {
     const valor = cartNumero_(l.Value);
     const data = dataDaPlanilha(l.Date);
     if (valor === null || !data) { fora++; return []; }
-    return [{ tipo: cartTexto_(l.Type) || 'Other', item: cartTexto_(l.Item), pessoa: cartTexto_(l.Person), valor, data, mes: mesDe(data) }];
+    return [{ tipo: cartTexto_(l.Type) || 'Other', item: cartTexto_(l.Item), pessoa: cartTexto_(l.Person), valor, data, mes: mesDe(data),
+      linha: l._linha, bruto: { Type: l.Type, Item: l.Item, Value: l.Value, Person: l.Person, Date: l.Date } }];
   };
   const preenchida = (l) => cartTexto_(l.Item) || cartTexto_(l.Value);
   const gastos = ler('Expenses', ['Type', 'Item', 'Value', 'Person', 'Date']).filter(preenchida).flatMap(comData);
@@ -93,14 +94,16 @@ function desenharGastos() {
   if (!dados) return caixa.replaceChildren(el('p', 'sub', t('Carregando a planilha')));
   const avisos = dados.avisos.map((a) => el('p', 'aviso', t(...a)));
   const meses = [...new Set(dados.gastos.map((g) => g.mes))].sort();
-  if (!meses.length) return caixa.replaceChildren(...avisos, el('p', 'sub', t('Nenhum gasto na planilha.')));
+  const adicionar = botao(t('Adicionar gasto'), 'acao', () => abrirGasto());
+  const aviso = estado.avisoGasto ? [estado.avisoGasto] : [];
+  if (!meses.length) return caixa.replaceChildren(...avisos, ...aviso, el('p', 'sub', t('Nenhum gasto na planilha.')), adicionar);
 
   const hoje = new Date();
   const atual = mesDe(hoje);
   if (!meses.includes(estado.mes)) estado.mes = meses.includes(atual) ? atual : meses[meses.length - 1];
   const { mes } = estado;
   const k = meses.indexOf(mes);
-  const irPara = (m) => { estado.mes = m; estado.tiposAbertos.clear(); desenharGastos(); };
+  const irPara = (m) => { estado.mes = m; estado.avisoGasto = null; estado.tiposAbertos.clear(); desenharGastos(); };
   const doMes = dados.gastos.filter((g) => g.mes === mes);
   const consumo = doMes.filter((g) => !ehExtra(g));
   const total = somar(consumo);
@@ -127,9 +130,9 @@ function desenharGastos() {
 
   const secoes = [...avisos, cabeca, el('div', 'total', grana(total)), el('p', 'sub', comparacao)];
   if (extra) {
-    secoes.push(el('div', 'caixa bloco conta', linha(t('Gastos'), grana(total)), linha(t('Pagamento extra da casa'), grana(extra))));
+    secoes.push(el('div', 'caixa bloco conta', linha(t('Gastos'), grana(total)), ...doMes.filter(ehExtra).map((g) => tocavel(g, linha(t('Pagamento extra da casa'), grana(g.valor))))));
   }
-  secoes.push(el('h2', '', t('Categorias')), categorias(consumo, total), el('h2', '', t('Evolução dos gastos')), abasDoGrafico(),
+  secoes.push(el('div', 'topo ativos', el('h2', '', t('Categorias')), adicionar), ...aviso, categorias(consumo, total), el('h2', '', t('Evolução dos gastos')), abasDoGrafico(),
     estado.periodoGastos === 'ano' ? porAno(dados.gastos, atual) : dozeMeses(dados, meses, atual, irPara));
 
   const conta = acerto(dados.gastos, dados.pagos, dados.partes);
@@ -166,6 +169,13 @@ function transferir(valor) {
   return [abrir, dica];
 }
 
+// Um lançamento; ao tocar, abre para alterar.
+function tocavel(g, ...conteudo) {
+  const b = botao('', 'item tocavel', () => abrirGasto(g));
+  b.append(...conteudo);
+  return b;
+}
+
 // Uma linha por categoria; ao tocar, abre os lançamentos do mês.
 function categorias(gastos, total) {
   const grupos = new Map();
@@ -183,7 +193,7 @@ function categorias(gastos, total) {
     cab.setAttribute('aria-expanded', aberto);
     cab.append(linha(nomeGasto(tipo), grana(v), 'nome'), el('div', 'trilho', i),
       linha(t(lista.length === 1 ? '{0} lançamento' : '{0} lançamentos', lista.length), pct(parte(v, total)), 'sub'));
-    const itens = aberto ? [el('div', 'itens', ...[...lista].sort((a, b) => b.data - a.data || b.valor - a.valor).map((g) => el('div', 'item',
+    const itens = aberto ? [el('div', 'itens', ...[...lista].sort((a, b) => b.data - a.data || b.valor - a.valor).map((g) => tocavel(g,
       linha(g.item || nomeGasto(tipo), grana(g.valor, 2)),
       el('div', 'sub', g.data.toLocaleDateString(Idioma.local(), { day: 'numeric', month: 'short' }) + ' · ' + g.pessoa))))] : [];
     return el('div', 'grupo', cab, ...itens);
