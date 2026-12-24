@@ -200,8 +200,6 @@ main:not([data-tela=gastos]) #gastos, main[data-tela=gastos] .soInvestir { displ
 .seta:first-child { margin-left: -12px; }
 .seta:last-child { margin-right: -12px; }
 .conta { margin-top: 16px; }
-h2 + .conta { margin-top: 0; }
-.conta .linha + .linha { margin-top: 6px; }
 .trilho .cor { background: var(--cor); }
 .colunas { display: grid; grid-template-columns: repeat(12, 1fr); }
 .coluna { display: flex; flex-direction: column; gap: 6px; padding: 0 2px; text-align: center; }
@@ -232,7 +230,6 @@ h2 + .conta { margin-top: 0; }
 .abrirBanco + .sub a { color: var(--azul); }
 .tocavel { display: block; width: 100%; text-align: left; }
 .tocavel .linha > :last-child::after { content: '›'; margin-left: 8px; color: var(--ink-2); }
-.conta .tocavel { font-size: inherit; padding: 10px 0 0; margin-top: 10px; }
 .campo input[type=date] { -webkit-appearance: none; appearance: none; min-width: 0; text-align: left; }
 .campo input::-webkit-date-and-time-value { text-align: left; }
 @media (max-width: 400px) { main > .topo { gap: 6px; } main > .topo button { padding: 0 4px; } main > .topo h1 { white-space: nowrap; } }

@@ -107,7 +107,6 @@ function desenharGastos() {
   const doMes = dados.gastos.filter((g) => g.mes === mes);
   const consumo = doMes.filter((g) => !ehExtra(g));
   const total = somar(consumo);
-  const extra = somar(doMes) - total;
 
   const seta = (sinal, rotulo, m) => {
     const b = botao(sinal, 'seta', () => irPara(m));
@@ -122,19 +121,15 @@ function desenharGastos() {
   const comparacao = media === null ? '' : t(total > media ? '{0} a mais que a média de {1} por mês' : '{0} a menos que a média de {1} por mês', grana(Math.abs(total - media)), grana(media));
 
   const secoes = [...avisos, cabeca, el('div', 'total', grana(total)), el('p', 'sub', comparacao), ...usoDoLimite(total, dados.renda * LIMITE, mes === atual)];
-  if (extra) {
-    secoes.push(el('div', 'caixa bloco conta', linha(t('Gastos'), grana(total)), ...doMes.filter(ehExtra).map((g) => tocavel(g, linha(t('Pagamento extra da casa'), grana(g.valor))))));
-  }
-  secoes.push(el('div', 'topo ativos', el('h2', '', t('Categorias')), adicionar), ...aviso, categorias(consumo, total), el('h2', '', t('Evolução dos gastos')), abasDoGrafico(),
-    estado.periodoGastos === 'ano' ? porAno(dados.gastos, atual) : dozeMeses(dados, meses, atual, irPara));
-
   const conta = acerto(dados.gastos, dados.pagos, dados.partes);
   if (conta) {
     const certo = conta.valor < 0.005;
-    secoes.push(el('h2', '', t('Acerto')), el('div', 'caixa bloco',
+    secoes.push(el('div', 'caixa bloco conta',
       el('div', 'nome', certo ? t('Tudo certo') : t('{0} deve {1} a {2}', conta.deve, grana(conta.valor, 2), conta.recebe)),
       ...(certo ? [] : transferir(conta.valor))));
   }
+  secoes.push(el('div', 'topo ativos', el('h2', '', t('Categorias')), adicionar), ...aviso, categorias(consumo, total), el('h2', '', t('Evolução dos gastos')), abasDoGrafico(),
+    estado.periodoGastos === 'ano' ? porAno(dados.gastos, atual) : dozeMeses(dados, meses, atual, irPara));
   caixa.replaceChildren(...secoes);
 }
 
