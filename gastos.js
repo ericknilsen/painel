@@ -118,9 +118,9 @@ function desenharGastos() {
 
   // A mesma média da linha tracejada do gráfico.
   const { media } = ultimosDoze(dados.gastos, meses, atual);
-  const comparacao = media === null ? '' : t(total > media ? '{0} a mais que a média de {1} por mês' : '{0} a menos que a média de {1} por mês', grana(Math.abs(total - media)), grana(media));
+  const comparacao = media === null ? '' : t(total > media ? '{0} a mais que a média de {1}' : '{0} a menos que a média de {1}', grana(Math.abs(total - media)), grana(media));
 
-  const secoes = [...avisos, cabeca, el('div', 'total', grana(total)), el('p', 'sub', comparacao), ...usoDoLimite(total, dados.renda * LIMITE, mes === atual)];
+  const secoes = [...avisos, cabeca, el('div', 'total', grana(total)), ...(comparacao ? [recado('info', comparacao)] : []), ...usoDoLimite(total, dados.renda * LIMITE, mes === atual)];
   const conta = acerto(dados.gastos, dados.pagos, dados.partes);
   if (conta) {
     const certo = conta.valor < 0.005;
@@ -245,14 +245,31 @@ function ultimosDoze(gastos, meses, atual) {
 const LIMITE = 0.7; // parte da renda
 const PERTO = 0.8; // parte do limite a partir da qual o painel avisa
 
+// Caixinha com ícone: círculo com i (informação), triângulo (atenção) ou octógono (perigo).
+const DESENHOS = {
+  info: ['M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z', 'M12 11v5.5', 'M12 7.5v.01'],
+  perto: ['M12 3.5L22 20.5H2z', 'M12 10v4.5', 'M12 17.5v.01'],
+  perigoso: ['M8 2.5h8L21.5 8v8L16 21.5H8L2.5 16V8z', 'M12 7v6', 'M12 16.5v.01'],
+};
+function recado(tipo, texto) {
+  const svg = (tag, attrs) => {
+    const e = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    return e;
+  };
+  const icone = svg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' });
+  icone.append(...DESENHOS[tipo].map((d) => svg('path', { d })));
+  return el('p', 'aviso recado ' + tipo, icone, el('span', '', texto));
+}
+
 // Quanto do limite o mês usou. Vira alerta perto do limite ou acima dele.
 function usoDoLimite(total, limite, emAndamento) {
   if (!(limite > 0)) return [];
   const uso = total / limite;
   const quanto = Math.floor(uso * 100 + 1e-9);
-  if (total > limite) return [el('p', 'aviso', t('Atenção: você passou {0} do limite de {1}.', grana(total - limite), grana(limite)))];
-  if (uso >= PERTO) return [el('p', 'aviso perto', t(emAndamento ? 'Cuidado: você já usou {0}% do limite de {1}.' : 'Este mês chegou a {0}% do limite de {1}.', quanto, grana(limite)))];
-  return [el('p', 'sub', t('{0}% do limite de {1}', quanto, grana(limite)))];
+  if (total > limite) return [recado('perigoso', t('Atenção: você passou {0} do limite de {1}.', grana(total - limite), grana(limite)))];
+  if (uso >= PERTO) return [recado('perto', t(emAndamento ? 'Cuidado: você já usou {0}% do limite de {1}.' : 'Este mês chegou a {0}% do limite de {1}.', quanto, grana(limite)))];
+  return [recado('info', t('{0}% do limite de {1}', quanto, grana(limite)))];
 }
 
 // Uma coluna por mês; ao tocar, a tela passa para aquele mês.

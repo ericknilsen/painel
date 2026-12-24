@@ -239,4 +239,8 @@ main:not([data-tela=gastos]) #gastos, main[data-tela=gastos] .soInvestir { displ
 .botoes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
 .botoes button { min-height: 48px; border-radius: 12px; font-size: 16px; }
 .perigo { background: #c62f30; color: #fff; font-weight: 600; }
-.perto { border-color: #d28e05; }
+.recado { --tom: var(--azul); display: flex; align-items: center; gap: 10px; border-color: var(--tom); }
+.recado + .recado { margin-top: 8px; }
+.recado svg { flex: none; width: 20px; height: 20px; fill: none; stroke: var(--tom); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.perto { --tom: #d28e05; }
+.perigoso { --tom: var(--alert); }
