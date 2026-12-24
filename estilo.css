@@ -236,3 +236,9 @@ h2 + .conta { margin-top: 0; }
 .campo input[type=date] { -webkit-appearance: none; appearance: none; min-width: 0; text-align: left; }
 .campo input::-webkit-date-and-time-value { text-align: left; }
 @media (max-width: 400px) { main > .topo { gap: 6px; } main > .topo button { padding: 0 4px; } main > .topo h1 { white-space: nowrap; } }
+.apagar { display: block; width: 100%; min-height: 44px; margin-top: 8px; color: var(--caiu); font-size: 15px; }
+.novo .pergunta { margin: 12px 0 14px; }
+.avisoApagar { margin: 14px 0; }
+.botoes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+.botoes button { min-height: 48px; border-radius: 12px; font-size: 16px; }
+.perigo { background: #c62f30; color: #fff; font-weight: 600; }

@@ -1,4 +1,4 @@
-// Formulário de gastos: inclui uma linha na aba Expenses ou altera uma que já existe.
+// Formulário de gastos: inclui, altera ou apaga uma linha da aba Expenses.
 const COLUNAS_GASTO = ['Type', 'Item', 'Value', 'Person', 'Date'];
 const doisDigitos = (n) => String(n).padStart(2, '0');
 const paraCampoData = (d) => d.getFullYear() + '-' + doisDigitos(d.getMonth() + 1) + '-' + doisDigitos(d.getDate());
@@ -31,17 +31,23 @@ async function incluirGasto(token, novo) {
   await enviarGasto(token, [{ appendCells: { sheetId, rows: [{ values }], fields: 'userEnteredValue,userEnteredFormat.numberFormat' } }]);
 }
 
-// Só escreve nas colunas que mudaram. `para` nulo esvazia a linha.
+// Só escreve nas colunas que mudaram.
 async function alterarGasto(token, linha, de, para) {
   const { sheetId, coluna } = await prepararGasto(token, linha, de);
-  await enviarGasto(token, COLUNAS_GASTO.filter((c) => !para || para[c] !== de[c]).map((c) => {
-    const data = para && typeof para[c] === 'number' && c === 'Date' && typeof de[c] !== 'number';
+  await enviarGasto(token, COLUNAS_GASTO.filter((c) => para[c] !== de[c]).map((c) => {
+    const data = c === 'Date' && typeof para[c] === 'number' && typeof de[c] !== 'number';
     return { updateCells: {
       range: { sheetId, startRowIndex: linha - 1, endRowIndex: linha, startColumnIndex: coluna(c), endColumnIndex: coluna(c) + 1 },
-      rows: [{ values: [{ ...celulaGasto(para ? para[c] : ''), ...(data ? FORMATO_DATA : {}) }] }],
+      rows: [{ values: [{ ...celulaGasto(para[c]), ...(data ? FORMATO_DATA : {}) }] }],
       fields: 'userEnteredValue' + (data ? ',userEnteredFormat.numberFormat' : ''),
     } };
   }));
+}
+
+// Tira a linha inteira, para não ficar um buraco no meio da aba.
+async function apagarGasto(token, linha, de) {
+  const { sheetId } = await prepararGasto(token, linha, de);
+  await enviarGasto(token, [{ deleteDimension: { range: { sheetId, dimension: 'ROWS', startIndex: linha - 1, endIndex: linha } } }]);
 }
 
 // Dinheiro: maior que zero e no máximo duas casas. Em português, "1.500" é mil e quinhentos, e não 1,5.
@@ -123,7 +129,7 @@ function abrirGasto(gasto) {
   fechar.setAttribute('aria-label', t('Fechar'));
   const form = el('form', 'novo', el('div', 'topo', el('h2', '', titulo), fechar),
     el('div', 'grade', campo('Valor, em CAD', valor), campo('Data', data), campo('Descrição', item, true), campo('Categoria', tipo), campo('Pessoa', pessoa)),
-    sugestoes, aviso, salvar);
+    sugestoes, aviso, salvar, ...(gasto ? [botao(t('Apagar gasto'), 'apagar', () => confirmarApagar(gasto, form))] : []));
   form.onsubmit = async (e) => {
     e.preventDefault();
     if (salvar.disabled) return;
@@ -149,7 +155,59 @@ function abrirGasto(gasto) {
   if (!gasto) valor.focus();
 }
 
-// Abre o mês e a categoria do gasto gravado, com a opção de desfazer.
+// Troca o formulário por uma pergunta. Só o botão vermelho apaga; Cancelar volta ao formulário.
+function confirmarApagar(gasto, form) {
+  const janela = $('janela');
+  const aviso = el('p', 'sub');
+  aviso.setAttribute('role', 'status');
+  const cancelar = botao(t('Cancelar'), 'conferir', () => { janela.replaceChildren(form); });
+  const apagar = botao(t('Apagar'), 'perigo', async () => {
+    apagar.disabled = cancelar.disabled = true;
+    aviso.textContent = t('Apagando da planilha…');
+    try {
+      await apagarGasto(tokenOuErro(), gasto.linha, gasto.bruto);
+    } catch (erro) {
+      apagar.disabled = cancelar.disabled = false;
+      aviso.textContent = erro.partes ? erro.message : t('A conexão falhou. Toque em Atualizar para ver como ficou.');
+      return;
+    }
+    janela.close();
+    estado.mes = gasto.mes;
+    await carregarGastos();
+    avisarGasto(t('Gasto apagado: {0}.', gasto.item), async () => {
+      // Volta no fim da aba: abrir uma linha no meio mexeria nas fórmulas da planilha.
+      await incluirGasto(tokenOuErro(), gasto.bruto);
+      estado.mes = gasto.mes;
+      estado.tiposAbertos = new Set([gasto.tipo]);
+    });
+  });
+  janela.replaceChildren(el('div', 'novo', el('h2', 'pergunta', t('Apagar este gasto?')),
+    el('div', 'nome', linha(gasto.item || nomeGasto(gasto.tipo), grana(gasto.valor, 2))),
+    el('p', 'sub', [gasto.data.toLocaleDateString(Idioma.local(), { day: 'numeric', month: 'long', year: 'numeric' }), nomeGasto(gasto.tipo), gasto.pessoa].join(' · ')),
+    el('p', 'sub avisoApagar', t('Ele também sai da planilha.')), aviso, el('div', 'botoes', cancelar, apagar)));
+  cancelar.focus();
+}
+
+// Mostra o que foi feito, com a opção de desfazer.
+function avisarGasto(mensagem, aoDesfazer) {
+  const texto = el('span', 'sub', mensagem);
+  texto.setAttribute('role', 'status');
+  const desfazer = botao(t('Desfazer'), 'acao', async () => {
+    desfazer.disabled = true;
+    try {
+      await aoDesfazer();
+      estado.avisoGasto = null;
+      await carregarGastos();
+    } catch (e) {
+      texto.textContent = e.partes ? e.message : t('A conexão falhou. Toque em Atualizar para ver como ficou.');
+      desfazer.disabled = false;
+    }
+  });
+  estado.avisoGasto = el('div', 'gravado', texto, ...(aoDesfazer ? [desfazer] : []));
+  desenharGastos();
+}
+
+// Abre o mês e a categoria do gasto gravado.
 async function mostrarGasto(novo, data, antes) {
   estado.mes = mesDe(data);
   estado.tiposAbertos = new Set([novo.Type || 'Other']);
@@ -157,20 +215,10 @@ async function mostrarGasto(novo, data, antes) {
   await carregarGastos();
   if (!estado.gastos) return;
   const gravado = estado.gastos.gastos.findLast((g) => (!antes || g.linha === antes.linha) && COLUNAS_GASTO.every((c) => g.bruto[c] === novo[c]));
-  const texto = el('span', 'sub', t(antes ? 'Gasto alterado: {0}.' : 'Gasto adicionado: {0}.', novo.Item));
-  texto.setAttribute('role', 'status');
-  const desfazer = botao(t('Desfazer'), 'acao', async () => {
-    desfazer.disabled = true;
-    try {
-      await alterarGasto(tokenOuErro(), gravado.linha, gravado.bruto, antes ? antes.bruto : null);
-      estado.avisoGasto = null;
-      if (antes) { estado.mes = mesDe(antes.data); estado.tiposAbertos = new Set([antes.tipo]); }
-      await carregarGastos();
-    } catch (e) {
-      texto.textContent = e.partes ? e.message : t('A conexão falhou. Toque em Atualizar para ver como ficou.');
-      desfazer.disabled = false;
-    }
-  });
-  estado.avisoGasto = el('div', 'gravado', texto, ...(gravado ? [desfazer] : []));
-  desenharGastos();
+  avisarGasto(t(antes ? 'Gasto alterado: {0}.' : 'Gasto adicionado: {0}.', novo.Item), gravado && (async () => {
+    if (!antes) return apagarGasto(tokenOuErro(), gravado.linha, gravado.bruto);
+    await alterarGasto(tokenOuErro(), gravado.linha, gravado.bruto, antes.bruto);
+    estado.mes = mesDe(antes.data);
+    estado.tiposAbertos = new Set([antes.tipo]);
+  }));
 }
