@@ -1,0 +1,189 @@
+// Aba Gastos: lê a planilha CONFIG.gastos, dividida entre duas pessoas. Só leitura, sempre em CAD.
+const TIPOS_GASTO = { House: ['Casa', 'House', 1], Groceries: ['Mercado', 'Groceries', 2], Car: ['Carro', 'Car', 3], Utilities: ['Contas', 'Utilities', 4], Other: ['Outros', 'Other', 5] };
+const nomeGasto = (tipo) => (Object.hasOwn(TIPOS_GASTO, tipo) ? TIPOS_GASTO[tipo][Idioma.atual === 'en' ? 1 : 0] : tipo);
+// O pagamento extra abate a dívida da casa: é dinheiro guardado, não consumo.
+const ehExtra = (g) => /^mortgage extra$/i.test(g.item);
+const grana = (v, casas = 0) => (estado.oculto ? '••••' : dinheiro(v, 'CAD', casas));
+const somar = (lista) => lista.reduce((s, g) => s + g.valor, 0);
+const mesDe = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+const dataDoMes = (mes) => new Date(Number(mes.slice(0, 4)), Number(mes.slice(5)) - 1, 1);
+const nomeDoMes = (mes, opcoes = { month: 'long', year: 'numeric' }) => dataDoMes(mes).toLocaleDateString(Idioma.local(), opcoes);
+
+// A planilha manda a data como número de dias; se foi digitada como texto, vem dia/mês/ano.
+function dataDaPlanilha(v) {
+  if (typeof v === 'number' && v > 0) return new Date(1899, 11, 30 + Math.floor(v));
+  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(cartTexto_(v));
+  const d = m && new Date(m[3], m[2] - 1, m[1]);
+  return d && d.getMonth() === m[2] - 1 ? d : null;
+}
+
+async function lerGastos(token) {
+  const abas = ['Expenses', 'Income', 'Paid', 'Aggregate'];
+  const p = new URLSearchParams({ valueRenderOption: 'UNFORMATTED_VALUE' });
+  abas.forEach((a) => p.append('ranges', "'" + a + "'"));
+  const faixas = (await pedirPlanilha(token, '/values:batchGet?' + p, {}, CONFIG.gastos)).valueRanges;
+  return montarGastos(Object.fromEntries(abas.map((a, i) => [a, faixas[i].values || []])));
+}
+
+function montarGastos(abas) {
+  const avisos = [];
+  const ler = (nome, colunas) => cartLerAba_(abas[nome], nome, colunas, avisos);
+  let fora = 0;
+  const comData = (l) => {
+    const valor = cartNumero_(l.Value);
+    const data = dataDaPlanilha(l.Date);
+    if (valor === null || !data) { fora++; return []; }
+    return [{ tipo: cartTexto_(l.Type) || 'Other', item: cartTexto_(l.Item), pessoa: cartTexto_(l.Person), valor, data, mes: mesDe(data) }];
+  };
+  const preenchida = (l) => cartTexto_(l.Item) || cartTexto_(l.Value);
+  const gastos = ler('Expenses', ['Type', 'Item', 'Value', 'Person', 'Date']).filter(preenchida).flatMap(comData);
+  const pagos = ler('Paid', ['Person', 'Item', 'Value', 'Date']).filter(preenchida).flatMap(comData);
+  const renda = ler('Income', ['Person', 'Value']).reduce((s, l) => s + (cartNumero_(l.Value) || 0), 0);
+  const partes = ler('Aggregate', ['Person', 'Proportion']).map((l) => ({ nome: cartTexto_(l.Person), parte: cartNumero_(l.Proportion) }))
+    .filter((l) => l.nome && l.parte !== null);
+  if (fora) avisos.push(['Lançamentos sem valor ou sem data, fora da conta: {0}', fora]);
+  return { gastos, pagos, renda, partes, avisos };
+}
+
+// Mesma conta da aba Aggregate: o que cada um gastou e pagou ao outro, contra a parte que lhe cabe.
+// Devolve quem deve, a quem e quanto; null se a divisão não for entre duas pessoas.
+function acerto(gastos, pagos, partes) {
+  if (partes.length !== 2) return null;
+  const de = (lista, nome) => somar(lista.filter((g) => g.pessoa === nome));
+  const [a, b] = partes.map((p) => p.nome);
+  const saldo = de(gastos, a) - (de(gastos, a) + de(gastos, b)) * partes[0].parte + de(pagos, a) - de(pagos, b);
+  return saldo < 0 ? { deve: a, recebe: b, valor: -saldo } : { deve: b, recebe: a, valor: saldo };
+}
+
+function mostrarTela() {
+  document.querySelector('main').dataset.tela = estado.tela;
+  $('telas').hidden = false;
+  $('telas').replaceChildren(...[['investimentos', 'Investimentos'], ['gastos', 'Gastos']].map(([k, rotulo]) => {
+    const b = botao(t(rotulo), '', () => {
+      estado.tela = k;
+      sessionStorage.setItem('tela', k);
+      mostrarTela();
+      if (k === 'gastos' && !estado.gastos) carregarGastos();
+    });
+    b.setAttribute('aria-pressed', estado.tela === k);
+    return b;
+  }));
+  if (estado.tela === 'gastos') desenharGastos();
+  else if (estado.dados) { mostrarAba(); desenharEvolucao(); } // medidas que dependem de a tela estar visível
+}
+
+async function carregarGastos(token = Login.token()) {
+  if (!token) return carregar(); // sem acesso válido: refaz o login
+  estado.erroGastos = null;
+  if (!estado.gastos) desenharGastos();
+  try {
+    estado.gastos = await lerGastos(token);
+  } catch (e) {
+    if (e.status === 401) { Login.esquecer(); return pedirLogin('Seu acesso expirou. Entre de novo.'); }
+    estado.gastos = null;
+    estado.erroGastos = e.partes || [e.message];
+  }
+  desenharGastos();
+}
+
+function desenharGastos() {
+  const caixa = $('gastos');
+  const { gastos: dados, erroGastos: erro } = estado;
+  if (erro) return caixa.replaceChildren(el('p', 'aviso', t('Não consegui ler a planilha') + '. ' + t(...erro)));
+  if (!dados) return caixa.replaceChildren(el('p', 'sub', t('Carregando a planilha')));
+  const avisos = dados.avisos.map((a) => el('p', 'aviso', t(...a)));
+  const meses = [...new Set(dados.gastos.map((g) => g.mes))].sort();
+  if (!meses.length) return caixa.replaceChildren(...avisos, el('p', 'sub', t('Nenhum gasto na planilha.')));
+
+  const hoje = new Date();
+  const atual = mesDe(hoje);
+  if (!meses.includes(estado.mes)) estado.mes = meses.includes(atual) ? atual : meses[meses.length - 1];
+  const { mes } = estado;
+  const k = meses.indexOf(mes);
+  const irPara = (m) => { estado.mes = m; estado.tiposAbertos.clear(); desenharGastos(); };
+  const doMes = dados.gastos.filter((g) => g.mes === mes);
+  const consumo = doMes.filter((g) => !ehExtra(g));
+  const total = somar(consumo);
+  const extra = somar(doMes) - total;
+
+  const seta = (sinal, rotulo, m) => {
+    const b = botao(sinal, 'seta', () => irPara(m));
+    b.setAttribute('aria-label', t(rotulo));
+    b.disabled = !m;
+    return b;
+  };
+  const cabeca = el('div', 'mes', seta('‹', 'Mês anterior', meses[k - 1]), el('span', 'nome', nomeDoMes(mes)), seta('›', 'Próximo mês', meses[k + 1]));
+
+  // O mês em andamento só pode ser comparado com o anterior até o mesmo dia.
+  let comparacao = '';
+  if (k) {
+    const emAndamento = mes === atual;
+    const antes = somar(dados.gastos.filter((g) => g.mes === meses[k - 1] && !ehExtra(g) && (!emAndamento || g.data.getDate() <= hoje.getDate())));
+    const agora = emAndamento ? somar(consumo.filter((g) => g.data.getDate() <= hoje.getDate())) : total;
+    const nomeAntes = nomeDoMes(meses[k - 1], { month: 'long' });
+    comparacao = t(emAndamento ? (agora > antes ? '{0} a mais que {1} até o dia {2}' : '{0} a menos que {1} até o dia {2}') : (agora > antes ? '{0} a mais que {1}' : '{0} a menos que {1}'),
+      grana(Math.abs(agora - antes)), nomeAntes, hoje.getDate());
+  }
+
+  const secoes = [...avisos, cabeca, el('div', 'total', grana(total)), el('p', 'sub', comparacao)];
+  if (dados.renda) {
+    const sobra = dados.renda - total - extra;
+    secoes.push(el('div', 'caixa bloco conta', linha(t('Renda'), grana(dados.renda)), linha(t('Gastos'), grana(total)),
+      ...(extra ? [linha(t('Pagamento extra da casa'), grana(extra))] : []),
+      linha(t(sobra < 0 ? 'Faltou' : mes === atual ? 'Sobra até agora' : 'Sobrou'), grana(Math.abs(sobra)), 'nome')));
+  }
+  secoes.push(el('h2', '', t('Categorias')), categorias(consumo, total), el('h2', '', t('Últimos 12 meses')), dozeMeses(dados.gastos, meses, atual, irPara));
+
+  const texto = (a) => (!a || a.valor < 0.005 ? t('Tudo certo') : t('{0} deve {1} a {2}', a.deve, grana(a.valor, 2), a.recebe));
+  const noMes = acerto(doMes, dados.pagos.filter((g) => g.mes === mes), dados.partes);
+  if (noMes) {
+    secoes.push(el('h2', '', t('Acerto')), el('div', 'caixa bloco conta', linha(t('Só este mês'), texto(noMes)),
+      linha(t('No total'), texto(acerto(dados.gastos, dados.pagos, dados.partes)), 'nome')));
+  }
+  caixa.replaceChildren(...secoes);
+}
+
+// Uma linha por categoria; ao tocar, abre os lançamentos do mês.
+function categorias(gastos, total) {
+  const grupos = new Map();
+  gastos.forEach((g) => grupos.set(g.tipo, [...(grupos.get(g.tipo) || []), g]));
+  return el('div', 'caixa', ...[...grupos].map(([tipo, lista]) => [tipo, lista, somar(lista)]).sort((a, b) => b[2] - a[2]).map(([tipo, lista, v]) => {
+    const aberto = estado.tiposAbertos.has(tipo);
+    const i = el('i', 'cor c' + (TIPOS_GASTO[tipo]?.[2] ?? 0));
+    i.style.width = Math.max(0, Math.min(1, parte(v, total))) * 100 + '%';
+    const cab = botao('', 'cab', () => {
+      if (!estado.tiposAbertos.delete(tipo)) estado.tiposAbertos.add(tipo);
+      desenharGastos();
+      document.querySelector('#gastos [data-tipo="' + CSS.escape(tipo) + '"]')?.focus({ preventScroll: true });
+    });
+    cab.dataset.tipo = tipo;
+    cab.setAttribute('aria-expanded', aberto);
+    cab.append(linha(nomeGasto(tipo), grana(v), 'nome'), el('div', 'trilho', i),
+      linha(t(lista.length === 1 ? '{0} lançamento' : '{0} lançamentos', lista.length), pct(parte(v, total)), 'sub'));
+    const itens = aberto ? [el('div', 'itens', ...[...lista].sort((a, b) => b.data - a.data || b.valor - a.valor).map((g) => el('div', 'item',
+      linha(g.item || nomeGasto(tipo), grana(g.valor, 2)),
+      el('div', 'sub', g.data.toLocaleDateString(Idioma.local(), { day: 'numeric', month: 'short' }) + ' · ' + g.pessoa))))] : [];
+    return el('div', 'grupo', cab, ...itens);
+  }));
+}
+
+// Uma coluna por mês; ao tocar, a tela passa para aquele mês.
+function dozeMeses(gastos, meses, atual, irPara) {
+  const fim = dataDoMes(meses[meses.length - 1]);
+  const lista = Array.from({ length: 12 }, (_, i) => mesDe(new Date(fim.getFullYear(), fim.getMonth() - 11 + i, 1)))
+    .map((mes) => ({ mes, valor: somar(gastos.filter((g) => g.mes === mes && !ehExtra(g))) }));
+  const maior = Math.max(...lista.map((m) => m.valor), 1);
+  const colunas = el('div', 'colunas', ...lista.map((m) => {
+    const barraMes = el('i');
+    barraMes.style.height = Math.max(0, m.valor / maior) * 100 + '%';
+    const b = botao('', 'coluna', () => irPara(m.mes));
+    b.append(el('span', 'haste', barraMes), el('span', 'sub', nomeDoMes(m.mes, { month: 'narrow' })));
+    b.setAttribute('aria-pressed', m.mes === estado.mes);
+    b.setAttribute('aria-label', nomeDoMes(m.mes) + ': ' + grana(m.valor));
+    b.dataset.dica = nomeDoMes(m.mes) + '\n' + grana(m.valor);
+    b.disabled = !meses.includes(m.mes);
+    return b;
+  }));
+  const fechados = lista.filter((m) => m.mes < atual && meses.includes(m.mes));
+  return el('div', 'caixa bloco', colunas, ...(fechados.length ? [linha(t('Média por mês'), grana(somar(fechados) / fechados.length), 'media')] : []));
+}

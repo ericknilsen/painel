@@ -192,3 +192,21 @@ dialog::backdrop { background: rgb(0 0 0 / .6); }
 .toque { fill: transparent; }
 .legenda { margin-top: 4px; font-size: 15px; }
 .legenda .subiu, .legenda .caiu { font-size: 13px; }
+main:not([data-tela=gastos]) #gastos, main[data-tela=gastos] .soInvestir { display: none !important; }
+.telas { margin: 0 0 14px; border-bottom: 1px solid var(--line); }
+.telas button { font-size: 16px; }
+.mes { display: flex; align-items: center; justify-content: space-between; }
+.seta { width: 44px; min-height: 44px; font-size: 26px; line-height: 1; }
+.seta:first-child { margin-left: -12px; }
+.seta:last-child { margin-right: -12px; }
+.conta { margin-top: 16px; }
+h2 + .conta { margin-top: 0; }
+.conta .linha + .linha { margin-top: 6px; }
+.trilho .cor { background: var(--cor); }
+.colunas { display: grid; grid-template-columns: repeat(12, 1fr); }
+.coluna { display: flex; flex-direction: column; gap: 6px; padding: 0 2px; text-align: center; }
+.haste { display: flex; align-items: flex-end; justify-content: center; height: 120px; }
+.haste i { width: 100%; max-width: 26px; border-radius: 4px 4px 0 0; background: var(--azul); opacity: .4; }
+.coluna[aria-pressed=true] .haste i { opacity: 1; }
+.coluna[aria-pressed=true] .sub { color: var(--ink); font-weight: 600; }
+.media { margin-top: 12px; font-size: 14px; }

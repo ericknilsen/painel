@@ -8,7 +8,8 @@ const COR_VOLATILIDADE = { Low: 1, Medium: 4, High: 8 }; // azul, amarelo e verm
 const TIPOS = ['ETFs de ações', 'ETFs de caixa', 'Conta e poupança', 'ETFs de renda fixa', 'Tesouro e CDB',
   'Previdência', 'Ações e FIIs do Brasil', 'Ouro, prata e cripto'];
 const estado = { quadro: 'classe', parte: null, quantia: '1000', aporte: null, opcao: null, recorte: null, simulado: {}, busca: '', dados: null, visao: 'tipo', pais: 'Tudo', moeda: 'CAD', abertos: new Set(), oculto: false, editando: null, gravado: null,
-  login: null, erro: null, foto: null, historico: null, erroFoto: null, periodo: 'mes' };
+  login: null, erro: null, foto: null, historico: null, erroFoto: null, periodo: 'mes',
+  tela: sessionStorage.getItem('tela') === 'gastos' ? 'gastos' : 'investimentos', gastos: null, erroGastos: null, mes: null, tiposAbertos: new Set() };
 const $ = (id) => document.getElementById(id);
 
 const fmt = (n, casas) => n.toLocaleString(Idioma.local(), { minimumFractionDigits: casas, maximumFractionDigits: casas });
@@ -585,7 +586,6 @@ function desenhar() {
   const { itens, bens, objetivo, avisos } = estado.dados;
   const total = soma(itens);
   $('conteudo').hidden = false;
-  $('ocultar').textContent = t(estado.oculto ? 'Mostrar' : 'Ocultar');
   $('total').textContent = valor(total);
   // O resumo do topo leva até a seção Aposentadoria, quando ela existe.
   const resumo = [...(objetivo ? progresso(total, objetivo) : []), ...resumoAposentadoria(total)];
@@ -660,6 +660,8 @@ function mostrarErro(partes) {
 
 function pedirLogin(mensagem) {
   estado.login = mensagem;
+  document.querySelector('main').dataset.tela = 'investimentos'; // o login aparece no lugar dos investimentos
+  $('telas').hidden = true;
   $('total').textContent = '';
   $('meta').replaceChildren();
   $('resumo').textContent = t(mensagem);
@@ -674,12 +676,18 @@ async function carregar() {
   if (!token) return Login.jaEntrou() ? Login.entrar(true) : pedirLogin('Entre para ver a sua carteira.');
   $('atualizar').disabled = true;
   $('atualizar').textContent = t('Lendo…');
+  mostrarTela();
+  // Os gastos só são lidos quando a aba deles está aberta; senão, na próxima vez que ela abrir.
+  const gastos = estado.tela === 'gastos' ? carregarGastos(token) : estado.gastos = null;
   try {
-    estado.dados = await lerCarteira(token);
+    const dados = await lerCarteira(token);
+    if (!Login.token()) return; // o acesso venceu enquanto lia, e a tela já pede login
+    estado.dados = dados;
     estado.login = estado.erro = null;
     estado.foto = fotoDe(estado.dados);
     desenhar();
     buscarHistorico(token);
+    await gastos;
   } catch (e) {
     if (e.status === 401) { Login.esquecer(); return pedirLogin('Seu acesso expirou. Entre de novo.'); }
     if (e.status === 403 || e.status === 404) { Login.esquecer(); pedirLogin('Não consegui ler a planilha'); }
@@ -700,6 +708,8 @@ $('tema').onclick = Tema.trocar;
 $('idioma').onclick = () => {
   Idioma.trocar();
   Idioma.aplicar();
+  $('ocultar').textContent = t(estado.oculto ? 'Mostrar' : 'Ocultar');
+  if (!$('telas').hidden) mostrarTela();
   if (estado.dados) desenhar();
   if (estado.login) pedirLogin(estado.login);
   if (estado.erro) mostrarErro(estado.erro);
@@ -721,7 +731,12 @@ $('busca').oninput = () => {
 $('quadros').addEventListener('scroll', bordasDoMenu, { passive: true });
 addEventListener('resize', () => { bordasDoMenu(); if (estado.dados) desenharEvolucao(); });
 $('entrar').onclick = () => Login.entrar(false);
-$('ocultar').onclick = () => { estado.oculto = !estado.oculto; if (estado.dados) desenhar(); };
+$('ocultar').onclick = () => {
+  estado.oculto = !estado.oculto;
+  $('ocultar').textContent = t(estado.oculto ? 'Mostrar' : 'Ocultar');
+  if (estado.dados) desenhar();
+  if (estado.tela === 'gastos') desenharGastos();
+};
 
 Idioma.aplicar();
 if (!CONFIG.cliente) mostrarErro(['Falta configurar o login do Google.']);

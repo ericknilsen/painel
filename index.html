@@ -7,13 +7,13 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; connect-src https://sheets.googleapis.com; base-uri 'none'; form-action 'none'">
 <title>Minha carteira</title>
-<script src="tema.js?v=48"></script>
-<link rel="stylesheet" href="estilo.css?v=48">
+<script src="tema.js?v=49"></script>
+<link rel="stylesheet" href="estilo.css?v=49">
 </head>
 <body>
 <main>
   <div class="topo">
-    <h1 data-t="Investimentos">Investimentos</h1>
+    <h1 data-t="Minha carteira">Minha carteira</h1>
     <div>
       <button id="tema" type="button">◐</button>
       <button id="idioma" type="button">EN</button>
@@ -21,13 +21,15 @@
       <button id="atualizar" type="button" data-t="Atualizar">Atualizar</button>
     </div>
   </div>
-  <div class="total" id="total">…</div>
-  <p class="sub" id="resumo" aria-live="polite" data-t="Carregando a planilha">Carregando a planilha</p>
-  <div id="meta"></div>
-  <div class="opcoes" id="moedas" role="group" aria-label="Moeda" data-rotulo="Moeda"></div>
-  <div id="avisos"></div>
+  <div class="opcoes telas" id="telas" role="group" aria-label="Tela" data-rotulo="Tela" hidden></div>
+  <div id="gastos"></div>
+  <div class="total soInvestir" id="total">…</div>
+  <p class="sub soInvestir" id="resumo" aria-live="polite" data-t="Carregando a planilha">Carregando a planilha</p>
+  <div class="soInvestir" id="meta"></div>
+  <div class="opcoes soInvestir" id="moedas" role="group" aria-label="Moeda" data-rotulo="Moeda"></div>
+  <div class="soInvestir" id="avisos"></div>
   <button class="entrar" id="entrar" type="button" hidden data-t="Entrar com Google">Entrar com Google</button>
-  <div id="conteudo" hidden>
+  <div class="soInvestir" id="conteudo" hidden>
     <h2 data-t="Alocação">Alocação</h2>
     <div class="opcoes abas" id="quadros" role="group" aria-label="Visão da alocação" data-rotulo="Visão da alocação"></div>
     <div class="caixa alocacao" id="alocacao"></div>
@@ -76,12 +78,13 @@
 </main>
 <dialog id="janela"></dialog>
 <div id="dica" aria-hidden="true" hidden></div>
-<script src="config.js?v=48"></script>
-<script src="idioma.js?v=48"></script>
-<script src="login.js?v=48"></script>
-<script src="dados.js?v=48"></script>
-<script src="historico.js?v=48"></script>
-<script src="tela.js?v=48"></script>
-<script src="novo.js?v=48"></script>
+<script src="config.js?v=49"></script>
+<script src="idioma.js?v=49"></script>
+<script src="login.js?v=49"></script>
+<script src="dados.js?v=49"></script>
+<script src="historico.js?v=49"></script>
+<script src="gastos.js?v=49"></script>
+<script src="tela.js?v=49"></script>
+<script src="novo.js?v=49"></script>
 </body>
 </html>
