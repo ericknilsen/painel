@@ -95,6 +95,7 @@ const INGLES = {
   '{0} lançamento': '{0} entry',
   '{0} lançamentos': '{0} entries',
   'Média por mês': 'Monthly average',
+  'Limite ({0}% da renda)': 'Limit ({0}% of income)',
   'Média por mês em {0}': 'Monthly average in {0}',
   'Evolução dos gastos': 'Spending over time',
   'Acerto': 'Settling up',

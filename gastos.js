@@ -18,7 +18,7 @@ function dataDaPlanilha(v) {
 }
 
 async function lerGastos(token) {
-  const abas = ['Expenses', 'Paid', 'Aggregate'];
+  const abas = ['Expenses', 'Income', 'Paid', 'Aggregate'];
   const p = new URLSearchParams({ valueRenderOption: 'UNFORMATTED_VALUE' });
   abas.forEach((a) => p.append('ranges', "'" + a + "'"));
   const faixas = (await pedirPlanilha(token, '/values:batchGet?' + p, {}, CONFIG.gastos)).valueRanges;
@@ -38,10 +38,11 @@ function montarGastos(abas) {
   const preenchida = (l) => cartTexto_(l.Item) || cartTexto_(l.Value);
   const gastos = ler('Expenses', ['Type', 'Item', 'Value', 'Person', 'Date']).filter(preenchida).flatMap(comData);
   const pagos = ler('Paid', ['Person', 'Item', 'Value', 'Date']).filter(preenchida).flatMap(comData);
+  const renda = ler('Income', ['Person', 'Value']).reduce((s, l) => s + (cartNumero_(l.Value) || 0), 0);
   const partes = ler('Aggregate', ['Person', 'Proportion']).map((l) => ({ nome: cartTexto_(l.Person), parte: cartNumero_(l.Proportion) }))
     .filter((l) => l.nome && l.parte !== null);
   if (fora) avisos.push(['Lançamentos sem valor ou sem data, fora da conta: {0}', fora]);
-  return { gastos, pagos, partes, avisos };
+  return { gastos, pagos, renda, partes, avisos };
 }
 
 // Mesma conta da aba Aggregate: o que cada um gastou e pagou ao outro, contra a parte que lhe cabe.
@@ -129,7 +130,7 @@ function desenharGastos() {
     secoes.push(el('div', 'caixa bloco conta', linha(t('Gastos'), grana(total)), linha(t('Pagamento extra da casa'), grana(extra))));
   }
   secoes.push(el('h2', '', t('Categorias')), categorias(consumo, total), el('h2', '', t('Evolução dos gastos')), abasDoGrafico(),
-    estado.periodoGastos === 'ano' ? porAno(dados.gastos, atual) : dozeMeses(dados.gastos, meses, atual, irPara));
+    estado.periodoGastos === 'ano' ? porAno(dados.gastos, atual) : dozeMeses(dados, meses, atual, irPara));
 
   const conta = acerto(dados.gastos, dados.pagos, dados.partes);
   if (conta) {
@@ -177,6 +178,21 @@ function haste(valor, maior) {
   return el('span', 'haste', i);
 }
 
+// Colunas com a escala à esquerda, a partir de zero, e as linhas de referência por cima.
+function graficoColunas(classe, colunas, maximo, linhas = []) {
+  const bruto = Math.max(maximo, 1) / 4;
+  const base = 10 ** Math.floor(Math.log10(bruto));
+  const passo = [1, 2, 2.5, 5, 10].find((m) => m * base >= bruto) * base;
+  const topo = Math.ceil(maximo / passo) * passo || passo;
+  const em = (e, v) => { e.style.bottom = v / topo * 100 + '%'; return e; };
+  const fundo = el('div', 'escala');
+  for (let v = 0; v <= topo + passo / 2; v += passo) {
+    fundo.append(em(el('div', 'nivel', el('span', '', estado.oculto ? '' : v.toLocaleString(Idioma.local(), { notation: 'compact', maximumFractionDigits: 2 }))), v));
+  }
+  const frente = el('div', 'escala', ...linhas.map((l) => em(el('i', 'referencia ' + l.cor), l.valor)));
+  return el('div', 'grafico' + (estado.oculto ? ' semEscala' : ''), fundo, el('div', 'colunas ' + classe, ...colunas(topo)), frente);
+}
+
 // Uma coluna por ano, com o total. A média usa só meses fechados: assim um ano incompleto pode ser comparado.
 function porAno(gastos, atual) {
   const lista = [...new Set(gastos.map((g) => g.mes.slice(0, 4)))].sort().map((ano) => {
@@ -185,30 +201,34 @@ function porAno(gastos, atual) {
     const meses = new Set(fechados.map((g) => g.mes)).size;
     return { ano, valor: somar(doAno), media: meses ? somar(fechados) / meses : null };
   });
-  const maior = Math.max(...lista.map((a) => a.valor), 1);
-  const colunas = el('div', 'colunas anos', ...lista.map((a) => {
-    const c = el('div', 'coluna', el('span', 'valorAno', grana(a.valor)), haste(a.valor, maior), el('span', 'sub', a.ano));
+  const colunas = graficoColunas('anos', (topo) => lista.map((a) => {
+    const c = el('div', 'coluna', haste(a.valor, topo), el('span', 'sub', a.ano), el('span', 'valorAno', grana(a.valor)));
     if (a.ano === estado.mes.slice(0, 4)) c.classList.add('atual');
     return c;
-  }));
+  }), Math.max(...lista.map((a) => a.valor)));
   return el('div', 'caixa bloco', colunas, ...lista.filter((a) => a.media !== null).map((a) => linha(t('Média por mês em {0}', a.ano), grana(a.media), 'media')));
 }
 
+const LIMITE = 0.7; // parte da renda
+
 // Uma coluna por mês; ao tocar, a tela passa para aquele mês.
-function dozeMeses(gastos, meses, atual, irPara) {
+function dozeMeses({ gastos, renda }, meses, atual, irPara) {
   const fim = dataDoMes(meses[meses.length - 1]);
   const lista = Array.from({ length: 12 }, (_, i) => mesDe(new Date(fim.getFullYear(), fim.getMonth() - 11 + i, 1)))
     .map((mes) => ({ mes, valor: somar(gastos.filter((g) => g.mes === mes && !ehExtra(g))) }));
-  const maior = Math.max(...lista.map((m) => m.valor), 1);
-  const colunas = el('div', 'colunas', ...lista.map((m) => {
+  const fechados = lista.filter((m) => m.mes < atual && meses.includes(m.mes));
+  const linhas = [];
+  if (renda > 0) linhas.push({ cor: 'limite', valor: renda * LIMITE, rotulo: t('Limite ({0}% da renda)', LIMITE * 100) });
+  if (fechados.length) linhas.push({ cor: 'mediaMes', valor: somar(fechados) / fechados.length, rotulo: t('Média por mês') });
+  const colunas = graficoColunas('', (topo) => lista.map((m) => {
     const b = botao('', 'coluna', () => irPara(m.mes));
-    b.append(haste(m.valor, maior), el('span', 'sub', nomeDoMes(m.mes, { month: 'narrow' })));
+    b.append(haste(m.valor, topo), el('span', 'sub', nomeDoMes(m.mes, { month: 'narrow' })));
     b.setAttribute('aria-pressed', m.mes === estado.mes);
     b.setAttribute('aria-label', nomeDoMes(m.mes) + ': ' + grana(m.valor));
     b.dataset.dica = nomeDoMes(m.mes) + '\n' + grana(m.valor);
     b.disabled = !meses.includes(m.mes);
     return b;
-  }));
-  const fechados = lista.filter((m) => m.mes < atual && meses.includes(m.mes));
-  return el('div', 'caixa bloco', colunas, ...(fechados.length ? [linha(t('Média por mês'), grana(somar(fechados) / fechados.length), 'media')] : []));
+  }), Math.max(...lista.map((m) => m.valor), ...linhas.map((l) => l.valor)), linhas);
+  return el('div', 'caixa bloco', colunas,
+    ...linhas.map((l) => linha(el('span', '', el('i', 'amostra ' + l.cor), l.rotulo), grana(l.valor), 'media')));
 }

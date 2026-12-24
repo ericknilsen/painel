@@ -205,7 +205,7 @@ h2 + .conta { margin-top: 0; }
 .trilho .cor { background: var(--cor); }
 .colunas { display: grid; grid-template-columns: repeat(12, 1fr); }
 .coluna { display: flex; flex-direction: column; gap: 6px; padding: 0 2px; text-align: center; }
-.haste { display: flex; align-items: flex-end; justify-content: center; height: 120px; }
+.haste { display: flex; align-items: flex-end; justify-content: center; height: 160px; }
 .haste i { width: 100%; max-width: 26px; border-radius: 4px 4px 0 0; background: var(--azul); opacity: .4; }
 .atual .haste i, .coluna[aria-pressed=true] .haste i { opacity: 1; }
 .atual .sub, .coluna[aria-pressed=true] .sub { color: var(--ink); font-weight: 600; }
@@ -215,3 +215,15 @@ h2 + .conta { margin-top: 0; }
 .anos .haste i { max-width: 64px; }
 .valorAno { font-size: 13px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .media + .media { margin-top: 4px; }
+.grafico { position: relative; padding: 8px 0 0 48px; }
+.semEscala { padding-left: 0; }
+.escala { position: absolute; inset: 8px 0 auto 0; height: 160px; pointer-events: none; }
+.nivel { position: absolute; left: 48px; right: 0; border-top: 1px solid var(--line); }
+.nivel span { position: absolute; left: -48px; top: -9px; width: 42px; text-align: right; white-space: nowrap; font-size: 12px; line-height: 16px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.semEscala .nivel { left: 0; }
+.grafico .colunas { position: relative; }
+.referencia { position: absolute; left: 48px; right: 0; height: 0; margin-bottom: -1px; }
+.semEscala .referencia { left: 0; }
+.mediaMes { border-top: 2px dashed var(--ink); }
+.limite { border-top: 2px solid var(--alert); }
+.amostra { display: inline-block; width: 18px; margin-right: 8px; vertical-align: middle; }
