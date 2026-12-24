@@ -207,6 +207,11 @@ h2 + .conta { margin-top: 0; }
 .coluna { display: flex; flex-direction: column; gap: 6px; padding: 0 2px; text-align: center; }
 .haste { display: flex; align-items: flex-end; justify-content: center; height: 120px; }
 .haste i { width: 100%; max-width: 26px; border-radius: 4px 4px 0 0; background: var(--azul); opacity: .4; }
-.coluna[aria-pressed=true] .haste i { opacity: 1; }
-.coluna[aria-pressed=true] .sub { color: var(--ink); font-weight: 600; }
+.atual .haste i, .coluna[aria-pressed=true] .haste i { opacity: 1; }
+.atual .sub, .coluna[aria-pressed=true] .sub { color: var(--ink); font-weight: 600; }
 .media { margin-top: 12px; font-size: 14px; }
+.anos { display: flex; justify-content: space-around; }
+.anos .coluna { flex: 1; min-width: 0; }
+.anos .haste i { max-width: 64px; }
+.valorAno { font-size: 13px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.media + .media { margin-top: 4px; }

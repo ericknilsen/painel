@@ -128,11 +128,12 @@ function desenharGastos() {
   const secoes = [...avisos, cabeca, el('div', 'total', grana(total)), el('p', 'sub', comparacao)];
   if (dados.renda) {
     const sobra = dados.renda - total - extra;
-    secoes.push(el('div', 'caixa bloco conta', linha(t('Renda'), grana(dados.renda)), linha(t('Gastos'), grana(total)),
+    secoes.push(el('div', 'caixa bloco conta', linha(t('Gastos'), grana(total)),
       ...(extra ? [linha(t('Pagamento extra da casa'), grana(extra))] : []),
       linha(t(sobra < 0 ? 'Faltou' : mes === atual ? 'Sobra até agora' : 'Sobrou'), grana(Math.abs(sobra)), 'nome')));
   }
-  secoes.push(el('h2', '', t('Categorias')), categorias(consumo, total), el('h2', '', t('Últimos 12 meses')), dozeMeses(dados.gastos, meses, atual, irPara));
+  secoes.push(el('h2', '', t('Categorias')), categorias(consumo, total), el('h2', '', t('Evolução dos gastos')), abasDoGrafico(),
+    estado.periodoGastos === 'ano' ? porAno(dados.gastos, atual) : dozeMeses(dados.gastos, meses, atual, irPara));
 
   const conta = acerto(dados.gastos, dados.pagos, dados.partes);
   if (conta) {
@@ -166,6 +167,37 @@ function categorias(gastos, total) {
   }));
 }
 
+function abasDoGrafico() {
+  return el('div', 'opcoes periodos', ...[['mes', 'Últimos 12 meses'], ['ano', 'Por ano']].map(([k, rotulo]) => {
+    const b = botao(t(rotulo), '', () => { estado.periodoGastos = k; desenharGastos(); });
+    b.setAttribute('aria-pressed', estado.periodoGastos === k);
+    return b;
+  }));
+}
+
+function haste(valor, maior) {
+  const i = el('i');
+  i.style.height = Math.max(0, valor / maior) * 100 + '%';
+  return el('span', 'haste', i);
+}
+
+// Uma coluna por ano, com o total. A média usa só meses fechados: assim um ano incompleto pode ser comparado.
+function porAno(gastos, atual) {
+  const lista = [...new Set(gastos.map((g) => g.mes.slice(0, 4)))].sort().map((ano) => {
+    const doAno = gastos.filter((g) => g.mes.startsWith(ano) && !ehExtra(g));
+    const fechados = doAno.filter((g) => g.mes < atual);
+    const meses = new Set(fechados.map((g) => g.mes)).size;
+    return { ano, valor: somar(doAno), media: meses ? somar(fechados) / meses : null };
+  });
+  const maior = Math.max(...lista.map((a) => a.valor), 1);
+  const colunas = el('div', 'colunas anos', ...lista.map((a) => {
+    const c = el('div', 'coluna', el('span', 'valorAno', grana(a.valor)), haste(a.valor, maior), el('span', 'sub', a.ano));
+    if (a.ano === estado.mes.slice(0, 4)) c.classList.add('atual');
+    return c;
+  }));
+  return el('div', 'caixa bloco', colunas, ...lista.filter((a) => a.media !== null).map((a) => linha(t('Média por mês em {0}', a.ano), grana(a.media), 'media')));
+}
+
 // Uma coluna por mês; ao tocar, a tela passa para aquele mês.
 function dozeMeses(gastos, meses, atual, irPara) {
   const fim = dataDoMes(meses[meses.length - 1]);
@@ -173,10 +205,8 @@ function dozeMeses(gastos, meses, atual, irPara) {
     .map((mes) => ({ mes, valor: somar(gastos.filter((g) => g.mes === mes && !ehExtra(g))) }));
   const maior = Math.max(...lista.map((m) => m.valor), 1);
   const colunas = el('div', 'colunas', ...lista.map((m) => {
-    const barraMes = el('i');
-    barraMes.style.height = Math.max(0, m.valor / maior) * 100 + '%';
     const b = botao('', 'coluna', () => irPara(m.mes));
-    b.append(el('span', 'haste', barraMes), el('span', 'sub', nomeDoMes(m.mes, { month: 'narrow' })));
+    b.append(haste(m.valor, maior), el('span', 'sub', nomeDoMes(m.mes, { month: 'narrow' })));
     b.setAttribute('aria-pressed', m.mes === estado.mes);
     b.setAttribute('aria-label', nomeDoMes(m.mes) + ': ' + grana(m.valor));
     b.dataset.dica = nomeDoMes(m.mes) + '\n' + grana(m.valor);
