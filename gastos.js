@@ -120,7 +120,7 @@ function desenharGastos() {
   const { media } = ultimosDoze(dados.gastos, meses, atual);
   const comparacao = media === null ? '' : t(total > media ? '{0} a mais que a média de {1}' : '{0} a menos que a média de {1}', grana(Math.abs(total - media)), grana(media));
 
-  const secoes = [...avisos, cabeca, el('div', 'total', grana(total)), ...(comparacao ? [recado('info', comparacao)] : []), ...usoDoLimite(total, dados.renda * LIMITE, mes === atual)];
+  const secoes = [...avisos, cabeca, el('div', 'total', grana(total)), ...(comparacao ? [recado(total > media ? 'perto' : 'info', comparacao)] : []), ...usoDoLimite(total, dados.renda * LIMITE, mes === atual)];
   const conta = acerto(dados.gastos, dados.pagos, dados.partes);
   if (conta) {
     const certo = conta.valor < 0.005;
