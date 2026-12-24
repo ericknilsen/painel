@@ -242,3 +242,4 @@ h2 + .conta { margin-top: 0; }
 .botoes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
 .botoes button { min-height: 48px; border-radius: 12px; font-size: 16px; }
 .perigo { background: #c62f30; color: #fff; font-weight: 600; }
+.perto { border-color: #d28e05; }

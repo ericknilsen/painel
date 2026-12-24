@@ -117,18 +117,11 @@ function desenharGastos() {
   };
   const cabeca = el('div', 'mes', seta('‹', 'Mês anterior', meses[k - 1]), el('span', 'nome', nomeDoMes(mes)), seta('›', 'Próximo mês', meses[k + 1]));
 
-  // O mês em andamento só pode ser comparado com o anterior até o mesmo dia.
-  let comparacao = '';
-  if (k) {
-    const emAndamento = mes === atual;
-    const antes = somar(dados.gastos.filter((g) => g.mes === meses[k - 1] && !ehExtra(g) && (!emAndamento || g.data.getDate() <= hoje.getDate())));
-    const agora = emAndamento ? somar(consumo.filter((g) => g.data.getDate() <= hoje.getDate())) : total;
-    const nomeAntes = nomeDoMes(meses[k - 1], { month: 'long' });
-    comparacao = t(emAndamento ? (agora > antes ? '{0} a mais que {1} até o dia {2}' : '{0} a menos que {1} até o dia {2}') : (agora > antes ? '{0} a mais que {1}' : '{0} a menos que {1}'),
-      grana(Math.abs(agora - antes)), nomeAntes, hoje.getDate());
-  }
+  // A mesma média da linha tracejada do gráfico.
+  const { media } = ultimosDoze(dados.gastos, meses, atual);
+  const comparacao = media === null ? '' : t(total > media ? '{0} a mais que a média de {1} por mês' : '{0} a menos que a média de {1} por mês', grana(Math.abs(total - media)), grana(media));
 
-  const secoes = [...avisos, cabeca, el('div', 'total', grana(total)), el('p', 'sub', comparacao)];
+  const secoes = [...avisos, cabeca, el('div', 'total', grana(total)), el('p', 'sub', comparacao), ...usoDoLimite(total, dados.renda * LIMITE, mes === atual)];
   if (extra) {
     secoes.push(el('div', 'caixa bloco conta', linha(t('Gastos'), grana(total)), ...doMes.filter(ehExtra).map((g) => tocavel(g, linha(t('Pagamento extra da casa'), grana(g.valor))))));
   }
@@ -245,17 +238,34 @@ function porAno(gastos, atual) {
   return el('div', 'caixa bloco', colunas, ...lista.filter((a) => a.media !== null).map((a) => linha(t('Média por mês em {0}', a.ano), grana(a.media), 'media')));
 }
 
-const LIMITE = 0.7; // parte da renda
-
-// Uma coluna por mês; ao tocar, a tela passa para aquele mês.
-function dozeMeses({ gastos, renda }, meses, atual, irPara) {
+// Os 12 meses até o último da planilha. A média usa só os que já fecharam.
+function ultimosDoze(gastos, meses, atual) {
   const fim = dataDoMes(meses[meses.length - 1]);
   const lista = Array.from({ length: 12 }, (_, i) => mesDe(new Date(fim.getFullYear(), fim.getMonth() - 11 + i, 1)))
     .map((mes) => ({ mes, valor: somar(gastos.filter((g) => g.mes === mes && !ehExtra(g))) }));
   const fechados = lista.filter((m) => m.mes < atual && meses.includes(m.mes));
+  return { lista, media: fechados.length ? somar(fechados) / fechados.length : null };
+}
+
+const LIMITE = 0.7; // parte da renda
+const PERTO = 0.8; // parte do limite a partir da qual o painel avisa
+
+// Quanto do limite o mês usou. Vira alerta perto do limite, no mês em andamento, ou acima dele, em qualquer mês.
+function usoDoLimite(total, limite, emAndamento) {
+  if (!(limite > 0)) return [];
+  const uso = total / limite;
+  const quanto = Math.floor(uso * 100 + 1e-9);
+  if (total > limite) return [el('p', 'aviso', t('Atenção: você passou {0} do limite de {1}.', grana(total - limite), grana(limite)))];
+  if (emAndamento && uso >= PERTO) return [el('p', 'aviso perto', t('Cuidado: você já usou {0}% do limite de {1}.', quanto, grana(limite)))];
+  return [el('p', 'sub', t('{0}% do limite de {1}', quanto, grana(limite)))];
+}
+
+// Uma coluna por mês; ao tocar, a tela passa para aquele mês.
+function dozeMeses({ gastos, renda }, meses, atual, irPara) {
+  const { lista, media } = ultimosDoze(gastos, meses, atual);
   const linhas = [];
   if (renda > 0) linhas.push({ cor: 'limite', valor: renda * LIMITE, rotulo: t('Limite ({0}% da renda)', LIMITE * 100) });
-  if (fechados.length) linhas.push({ cor: 'mediaMes', valor: somar(fechados) / fechados.length, rotulo: t('Média por mês') });
+  if (media !== null) linhas.push({ cor: 'mediaMes', valor: media, rotulo: t('Média por mês') });
   const colunas = graficoColunas('', (topo) => lista.map((m) => {
     const b = botao('', 'coluna', () => irPara(m.mes));
     b.append(haste(m.valor, topo), el('span', 'sub', nomeDoMes(m.mes, { month: 'narrow' })));
