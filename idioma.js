@@ -100,8 +100,6 @@ const INGLES = {
   '{0} lançamentos': '{0} entries',
   'Média por mês': 'Monthly average',
   'Acerto': 'Settling up',
-  'Só este mês': 'This month only',
-  'No total': 'Overall',
   'Tudo certo': 'All settled',
   '{0} deve {1} a {2}': '{0} owes {2} {1}',
   'Não consegui ler o histórico.': 'Could not read the history.',

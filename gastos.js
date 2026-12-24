@@ -134,11 +134,10 @@ function desenharGastos() {
   }
   secoes.push(el('h2', '', t('Categorias')), categorias(consumo, total), el('h2', '', t('Últimos 12 meses')), dozeMeses(dados.gastos, meses, atual, irPara));
 
-  const texto = (a) => (!a || a.valor < 0.005 ? t('Tudo certo') : t('{0} deve {1} a {2}', a.deve, grana(a.valor, 2), a.recebe));
-  const noMes = acerto(doMes, dados.pagos.filter((g) => g.mes === mes), dados.partes);
-  if (noMes) {
-    secoes.push(el('h2', '', t('Acerto')), el('div', 'caixa bloco conta', linha(t('Só este mês'), texto(noMes)),
-      linha(t('No total'), texto(acerto(dados.gastos, dados.pagos, dados.partes)), 'nome')));
+  const conta = acerto(dados.gastos, dados.pagos, dados.partes);
+  if (conta) {
+    secoes.push(el('h2', '', t('Acerto')), el('div', 'caixa bloco nome',
+      conta.valor < 0.005 ? t('Tudo certo') : t('{0} deve {1} a {2}', conta.deve, grana(conta.valor, 2), conta.recebe)));
   }
   caixa.replaceChildren(...secoes);
 }
