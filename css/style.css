@@ -195,7 +195,7 @@ dialog::backdrop { background: rgb(0 0 0 / .6); }
 .hitArea { fill: transparent; }
 .legend { margin-top: 4px; font-size: 15px; }
 .legend .up, .legend .down { font-size: 13px; }
-main:not([data-screen=spending]) #spending, main[data-screen=spending] .investOnly { display: none !important; }
+main:not([data-screen=spending]) #spending, main:not([data-screen=trips]) #trips, main[data-screen=spending] .investOnly, main[data-screen=trips] .investOnly { display: none !important; }
 .screens { margin: 0 0 14px; border-bottom: 1px solid var(--line); }
 .screens button { font-size: 16px; }
 .month { display: flex; align-items: center; justify-content: space-between; }
@@ -327,7 +327,7 @@ main:not([data-section=overview]) [data-view=overview], main:not([data-section=a
 .monthBar { margin-bottom: 8px; }
 .balance { margin-top: 12px; }
 
-#screens { position: fixed; z-index: 1; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+#screens { position: fixed; z-index: 1; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: 1fr 1fr 1fr auto; align-items: center;
   padding: 6px 12px calc(6px + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--line); }
 .top.appBar .navItem { display: flex; flex-direction: column; justify-content: center; gap: 2px; min-height: 52px; font-size: 12px; font-weight: 500; }
 #screens svg { width: 24px; height: 24px; }
@@ -384,3 +384,17 @@ main:not([data-section=overview]) [data-view=overview], main:not([data-section=a
 @keyframes trace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes appear { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .drawing * { animation: none !important; } }
+
+/* Trips */
+.tripName { min-width: 0; text-align: center; overflow-wrap: anywhere; }
+.tripSummary .total { margin: 0; line-height: 1.15; }
+.tripSummary .track { height: 14px; margin: 12px 0 10px; border-radius: 7px; overflow: hidden; }
+.tripSummary .row + .row { margin-top: 4px; }
+.tripSummary > .sub { margin-top: 10px; }
+.header.tappable .plain::after { content: none; }
+.tripBar + .tripBar { margin-top: 18px; }
+.tripBar .track { height: 20px; margin: 8px 0 0; background: none; }
+.tripLegend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 18px; }
+.replace { display: block; width: 100%; min-height: 48px; margin-top: 10px; border-radius: 12px; }
+#trips .monthBar { width: auto; }
+#trips > .notice, #trips > .saved { margin: 0 0 12px; }
