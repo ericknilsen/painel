@@ -12,51 +12,18 @@ Painel pessoal de investimentos e gastos, feito para o celular. Os dados ficam e
 
 ## Os componentes
 
-```mermaid
-flowchart TB
-  U(["Pessoa, no celular ou computador"])
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="componentes-escuro.svg">
+  <img src="componentes-claro.svg" width="100%" alt="Diagrama dos componentes. O GitHub entrega a página ao navegador. O painel faz login no Google Cloud e, pela API do Google Sheets, lê e grava as planilhas privadas no Google Drive. O GOOGLEFINANCE traz os preços e o Apps Script guarda o histórico todo mês.">
+</picture>
 
-  subgraph GH["GitHub"]
-    R["Repositório<br>código do painel"]
-    PG["GitHub Pages<br>publica o site de graça"]
-    R --> PG
-  end
-
-  subgraph NAV["Navegador"]
-    P["Painel<br>HTML, CSS e JavaScript"]
-    SS["sessionStorage<br>token de acesso, só nesta aba"]
-    LS["localStorage<br>tema e idioma"]
-    P <--> SS
-    P <--> LS
-  end
-
-  subgraph GC["Google Cloud"]
-    O["Cliente OAuth<br>identifica o painel"]
-    T["Usuários de teste<br>quem pode entrar"]
-    API["Google Sheets API"]
-  end
-
-  subgraph GD["Google Drive, arquivos privados"]
-    I[("Investimentos<br>uma planilha por pessoa")]
-    D[("Gastos da casa<br>planilha compartilhada")]
-    H[("Histórico mensal")]
-  end
-
-  AS["Apps Script<br>agendado, preso ao histórico"]
-  GF["GOOGLEFINANCE<br>cotações e câmbio"]
-
-  U --> P
-  PG -->|entrega os arquivos| P
-  P -->|login| O
-  T -.->|libera a conta| O
-  P <-->|lê e grava| API
-  API <--> I
-  API <--> D
-  API -->|só leitura| H
-  GF --> I
-  I --> AS
-  AS -->|uma linha por mês| H
-```
+1. O GitHub Pages entrega a página ao navegador.
+2. A pessoa entra com a conta do Google.
+3. O painel pede e envia dados à API do Google Sheets.
+4. A API lê e grava nas planilhas; o histórico, o painel só lê.
+5. O `GOOGLEFINANCE` atualiza preços e câmbio na planilha.
+6. Uma vez por mês, o Apps Script lê a planilha de investimentos.
+7. Ele guarda o patrimônio do mês no histórico.
 
 | Componente | Para que serve |
 |---|---|
