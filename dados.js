@@ -34,18 +34,18 @@ async function lerCarteira(token) {
 
 // Grava uma quantidade. Antes, relê a linha: só grava se for o mesmo ativo e a quantidade
 // ainda for a que estava na tela. Nunca escreve por cima de fórmula.
-async function gravarQuantidade(token, origem, de, para) {
+async function gravarQuantidade(token, origem, de, para, planilha = CONFIG.planilha) {
   const faixa = (coluna) => "'" + origem.aba + "'!" + coluna + origem.linha;
   const p = new URLSearchParams({ valueRenderOption: 'FORMULA' });
   [origem.coluna, ...origem.confere.map(([c]) => c)].forEach((c) => p.append('ranges', faixa(c)));
-  const [atual, ...ids] = (await pedirPlanilha(token, '/values:batchGet?' + p)).valueRanges
+  const [atual, ...ids] = (await pedirPlanilha(token, '/values:batchGet?' + p, {}, planilha)).valueRanges
     .map((f) => (f.values && f.values[0] ? f.values[0][0] : ''));
   if (origem.confere.some(([, texto], i) => cartTexto_(ids[i]) !== texto) || atual !== de) {
     throw erroT('A planilha mudou desde a última leitura. Nada foi gravado: toque em Atualizar e tente de novo.');
   }
   const alvo = faixa(origem.coluna);
   await pedirPlanilha(token, '/values/' + encodeURIComponent(alvo) + '?valueInputOption=RAW',
-    { method: 'PUT', body: JSON.stringify({ range: alvo, values: [[para]] }) });
+    { method: 'PUT', body: JSON.stringify({ range: alvo, values: [[para]] }) }, planilha);
 }
 
 // Recebe {aba: linhas}. Todos os totais saem em CAD.

@@ -1,4 +1,4 @@
-// Seção Hipoteca, na aba Investimentos: lê a aba Mortgage Debt da planilha CONFIG.gastos, em CAD.
+// Seção Hipoteca, na aba Investimentos: lê a aba Mortgage Debt da planilha CONFIG.gastos, em CAD, e altera a dívida.
 const COLUNAS_HIPOTECA = ['Item', 'Purchase Value', 'Down Payment', 'Mortgage', 'Extra Paid', 'Total Paid', 'Debt'];
 
 async function lerHipoteca(token) {
@@ -9,7 +9,8 @@ async function lerHipoteca(token) {
   if (avisos.length) throw erroT(...avisos[0]);
   if (!l) throw erroT('A aba {0} está vazia.', 'Mortgage Debt');
   const n = (coluna) => cartNumero_(l[coluna]);
-  return { compra: n('Purchase Value'), entrada: n('Down Payment'), inicial: n('Mortgage'), abatido: n('Extra Paid'), pago: n('Total Paid'), divida: n('Debt') };
+  return { compra: n('Purchase Value'), entrada: n('Down Payment'), inicial: n('Mortgage'), abatido: n('Extra Paid'), pago: n('Total Paid'), divida: n('Debt'),
+    origem: { aba: l._aba, linha: l._linha, coluna: l._colunas.Debt, confere: [[l._colunas.Item, l.Item]] } };
 }
 
 // Se falhar, só esta seção avisa: o resto do painel não depende dela.
@@ -21,6 +22,83 @@ async function buscarHipoteca(token) {
     estado.erroHipoteca = e.partes || [e.message];
   }
   desenharHipoteca();
+}
+
+async function gravarDivida(para) {
+  const { divida: de, origem } = estado.hipoteca;
+  const token = tokenOuErro();
+  await gravarQuantidade(token, origem, de, para, CONFIG.gastos);
+  estado.editandoDivida = false;
+  estado.dividaGravada = { de, para };
+  await buscarHipoteca(token);
+  carregar(); // a dívida entra no patrimônio, pela aba House
+}
+
+function formDivida(atual) {
+  const campo = el('input');
+  campo.inputMode = 'decimal';
+  campo.autocomplete = 'off';
+  campo.value = fmt(atual, 2);
+  campo.setAttribute('aria-label', t('Nova dívida, em CAD'));
+  const previa = el('p', 'sub');
+  previa.setAttribute('role', 'status');
+  const salvar = el('button', 'salvar', t('Salvar'));
+  const cancelar = botao(t('Cancelar'), '', () => { estado.editandoDivida = false; desenharHipoteca(); });
+  const conferir = () => {
+    const n = lerDivida(campo.value);
+    salvar.disabled = n === null || n === atual;
+    previa.textContent = n === null ? t('Digite só o número, por exemplo {0}', fmt(183.85, 2))
+      : n === atual ? t('Dívida atual: {0}', dinheiro(n, 'CAD', 2))
+        : t(n < atual ? 'De {0} para {1}: {2} a menos' : 'De {0} para {1}: {2} a mais', dinheiro(atual, 'CAD', 2), dinheiro(n, 'CAD', 2), dinheiro(Math.abs(n - atual), 'CAD', 2));
+  };
+  campo.oninput = conferir;
+  conferir();
+  const form = el('form', 'editarDivida', el('div', 'sub', t('Nova dívida, em CAD')), el('div', 'campos', campo, salvar, cancelar), previa);
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    if (salvar.disabled) return;
+    const n = lerDivida(campo.value);
+    campo.disabled = salvar.disabled = cancelar.disabled = true;
+    previa.textContent = t('Gravando na planilha…');
+    try {
+      await gravarDivida(n);
+    } catch (erro) {
+      campo.disabled = salvar.disabled = cancelar.disabled = false;
+      previa.textContent = erro.partes ? erro.message : t('A conexão falhou. Toque em Atualizar para ver como ficou.');
+    }
+  };
+  return form;
+}
+
+// Como lerDinheiro, mas aceita zero: a dívida quitada.
+const lerDivida = (texto) => (/^[$\s]*0+([.,]0{1,2})?\s*$/.test(texto) ? 0 : lerDinheiro(texto));
+
+// Embaixo da dívida: o botão, o formulário ou o resultado da última gravação.
+function edicaoDivida(h) {
+  if (h.divida === null || estado.oculto) return [];
+  if (estado.editandoDivida) return [formDivida(h.divida)];
+  const abrir = botao(t('Alterar dívida'), 'acao', () => {
+    estado.editandoDivida = true;
+    estado.dividaGravada = null;
+    desenharHipoteca();
+    const campo = document.querySelector('.editarDivida input');
+    campo.focus();
+    campo.select();
+  });
+  const g = estado.dividaGravada;
+  if (!g) return [abrir];
+  const aviso = el('span', 'sub', t('Gravado: {0} → {1}', dinheiro(g.de, 'CAD', 2), dinheiro(g.para, 'CAD', 2)));
+  aviso.setAttribute('role', 'status');
+  const desfazer = botao(t('Desfazer'), 'acao', async () => {
+    desfazer.disabled = true;
+    try {
+      await gravarDivida(g.de);
+    } catch (erro) {
+      aviso.textContent = erro.partes ? erro.message : t('A conexão falhou. Toque em Atualizar para ver como ficou.');
+      desfazer.disabled = false;
+    }
+  });
+  return [el('div', 'dividaGravada', aviso, desfazer), abrir];
 }
 
 function desenharHipoteca() {
@@ -35,5 +113,6 @@ function desenharHipoteca() {
     el('div', 'divida', valor(h.divida)),
     ...(fracao === null ? [] : [el('div', 'trilho', i), el('p', 'sub', t('{0} do valor da compra já está pago', pct(fracao)))]),
     el('div', 'linhasHipoteca', linha(t('Valor da compra'), valor(h.compra)), linha(t('Entrada'), valor(h.entrada)), linha(t('Hipoteca inicial'), valor(h.inicial)),
-      linha(t('Já abatido da hipoteca'), valor(h.abatido)), linha(t('Total pago, com a entrada'), valor(h.pago), 'nome')));
+      linha(t('Já abatido da hipoteca'), valor(h.abatido)), linha(t('Total pago, com a entrada'), valor(h.pago), 'nome')),
+    ...edicaoDivida(h));
 }
