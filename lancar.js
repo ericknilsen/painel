@@ -36,9 +36,9 @@ async function incluirGasto(token, novo, aba = 'Expenses') {
 }
 
 // Só escreve nas colunas que mudaram.
-async function alterarGasto(token, linha, de, para) {
-  const { sheetId, coluna } = await prepararGasto(token, linha, de);
-  await enviarGasto(token, COLUNAS_GASTO.filter((c) => para[c] !== de[c]).map((c) => {
+async function alterarGasto(token, linha, de, para, aba = 'Expenses') {
+  const { sheetId, coluna } = await prepararGasto(token, linha, de, aba);
+  await enviarGasto(token, colunasDe(aba).filter((c) => para[c] !== de[c]).map((c) => {
     const data = c === 'Date' && typeof para[c] === 'number' && typeof de[c] !== 'number';
     return { updateCells: {
       range: { sheetId, startRowIndex: linha - 1, endRowIndex: linha, startColumnIndex: coluna(c), endColumnIndex: coluna(c) + 1 },
@@ -231,65 +231,88 @@ async function mostrarGasto(novo, data, antes) {
 }
 
 // Registra o que uma pessoa mandou à outra. Já vem com quem deve e o valor que zera o acerto; um valor menor abate só uma parte.
-function abrirPagamento(conta) {
-  const { gastos, pagos, partes } = estado.gastos;
-  const nomes = partes.map((p) => p.nome);
+// Com `pago`, altera um pagamento já registrado.
+function abrirPagamento(conta, pago) {
+  const { gastos, partes } = estado.gastos;
+  const pagos = estado.gastos.pagos.filter((p) => p !== pago);
+  const nomes = [...new Set([...partes.map((p) => p.nome), ...(pago ? [pago.pessoa] : [])])];
   const campo = (rotulo, controle, largo) => el('label', 'campo sub' + (largo ? ' largo' : ''), el('span', '', t(rotulo)), controle);
   const valor = el('input');
   valor.inputMode = 'decimal';
   valor.autocomplete = 'off';
   valor.placeholder = fmt(25.9, 2);
-  if (conta.valor >= 0.005) valor.value = fmt(conta.valor, 2);
+  if (pago || conta.valor >= 0.005) valor.value = fmt((pago || conta).valor, 2);
   const data = el('input');
   data.type = 'date';
-  data.value = paraCampoData(new Date());
+  data.value = paraCampoData(pago?.data || new Date());
   const pessoa = el('select', '', ...nomes.map((n) => new Option(n, n)));
-  pessoa.value = conta.deve;
+  pessoa.value = pago ? pago.pessoa : conta.deve;
   const item = el('input');
   item.autocomplete = 'off';
-  item.value = 'Payment';
+  item.value = pago ? pago.item : 'Payment';
   const aviso = el('p', 'sub');
   aviso.setAttribute('role', 'status');
-  const salvar = el('button', 'entrar', t('Registrar pagamento'));
-  const lido = () => ({ Person: pessoa.value, Item: item.value.trim(), Value: lerDinheiro(valor.value), Date: data.value ? paraNumeroData(data.value) : '' });
+  const salvar = el('button', 'entrar', t(pago ? 'Salvar' : 'Registrar pagamento'));
+  // O que não foi mexido continua exatamente como está na planilha.
+  const lido = () => {
+    const n = lerDinheiro(valor.value);
+    const novo = { Person: pessoa.value, Item: item.value.trim(), Value: n, Date: data.value ? paraNumeroData(data.value) : '' };
+    if (pago) {
+      if (n === Number(pago.valor.toFixed(2))) novo.Value = pago.bruto.Value;
+      if (data.value === paraCampoData(pago.data)) novo.Date = pago.bruto.Date;
+      if (pessoa.value === pago.pessoa) novo.Person = pago.bruto.Person;
+      if (novo.Item === pago.item) novo.Item = pago.bruto.Item;
+    }
+    return novo;
+  };
   const conferir = () => {
     const novo = lido();
     const falta = novo.Value === null ? t('Digite o valor, por exemplo {0}', fmt(25.9, 2))
       : !data.value ? t('Escolha a data.')
         : !novo.Item ? t('Digite a descrição.') : '';
-    salvar.disabled = Boolean(falta);
-    if (falta) { aviso.textContent = falta; return; }
-    const depois = acerto(gastos, [...pagos, { pessoa: novo.Person, valor: novo.Value }], partes);
-    const repetido = pagos.some((p) => p.pessoa === novo.Person && p.valor === novo.Value && paraCampoData(p.data) === data.value);
+    const igual = pago && COLUNAS_PAGO.every((c) => novo[c] === pago.bruto[c]);
+    salvar.disabled = Boolean(falta || igual);
+    if (falta || igual) { aviso.textContent = falta; return; }
+    const quanto = lerDinheiro(valor.value);
+    const depois = acerto(gastos, [...pagos, { pessoa: pessoa.value, valor: quanto }], partes);
+    const repetido = pagos.some((p) => p.pessoa === pessoa.value && p.valor === quanto && paraCampoData(p.data) === data.value);
     aviso.textContent = (repetido ? t('Atenção: já existe um pagamento igual nesta data.') + ' ' : '')
-      + (depois.valor < 0.005 ? t('Depois deste pagamento, o acerto fica zerado.')
-        : t('Depois deste pagamento: {0} deve {1} a {2}.', depois.deve, grana(depois.valor, 2), depois.recebe));
+      + (!depois ? '' : depois.valor < 0.005 ? t(pago ? 'Com a alteração, o acerto fica zerado.' : 'Depois deste pagamento, o acerto fica zerado.')
+        : t(pago ? 'Com a alteração: {0} deve {1} a {2}.' : 'Depois deste pagamento: {0} deve {1} a {2}.', depois.deve, grana(depois.valor, 2), depois.recebe));
   };
   valor.oninput = data.oninput = item.oninput = pessoa.onchange = conferir;
 
   const janela = $('janela');
   const fechar = botao('×', 'fechar', () => janela.close());
   fechar.setAttribute('aria-label', t('Fechar'));
-  const form = el('form', 'novo', el('div', 'topo', el('h2', '', t('Registrar pagamento')), fechar),
+  const form = el('form', 'novo', el('div', 'topo', el('h2', '', t(pago ? 'Alterar pagamento' : 'Registrar pagamento')), fechar),
     el('div', 'grade', campo('Valor, em CAD', valor), campo('Data', data), campo('Quem pagou', pessoa), campo('Descrição', item)), aviso, salvar);
   form.onsubmit = async (e) => {
     e.preventDefault();
     if (salvar.disabled) return;
     const novo = lido();
+    const mes = data.value.slice(0, 7);
     const controles = [...form.elements];
     controles.forEach((x) => { x.disabled = true; });
     aviso.textContent = t('Gravando na planilha…');
     try {
-      await incluirGasto(tokenOuErro(), novo, 'Paid');
+      await (pago ? alterarGasto(tokenOuErro(), pago.linha, pago.bruto, novo, 'Paid') : incluirGasto(tokenOuErro(), novo, 'Paid'));
     } catch (erro) {
       controles.forEach((x) => { x.disabled = false; });
       aviso.textContent = erro.partes ? erro.message : t('A conexão falhou. Atualize e veja se o acerto mudou antes de tentar de novo.');
       return;
     }
     janela.close();
-    estado.avisoPagamento = null;
+    estado.avisoPagamento = estado.avisoPago = null;
+    if (pago) estado.mes = mes;
     await carregarGastos();
     if (!estado.gastos) return;
+    if (pago) {
+      return avisarGasto(t('Pagamento alterado: {0}, de {1}.', grana(lerDinheiro(valor.value), 2), pessoa.value), async () => {
+        await alterarGasto(tokenOuErro(), pago.linha, novo, pago.bruto, 'Paid');
+        estado.mes = pago.mes;
+      }, 'avisoPago');
+    }
     const gravado = estado.gastos.pagos.findLast((p) => COLUNAS_PAGO.every((c) => p.bruto[c] === novo[c]));
     avisarGasto(t('Pagamento registrado: {0}, de {1}.', grana(novo.Value, 2), novo.Person),
       gravado && (() => apagarGasto(tokenOuErro(), gravado.linha, gravado.bruto, 'Paid')), 'avisoPagamento');

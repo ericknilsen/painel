@@ -84,7 +84,7 @@ function mostrarTela() {
   $('telas').replaceChildren(...[['investimentos', 'Investimentos'], ['gastos', 'Gastos']].map(([k, rotulo]) => {
     const b = botao(t(rotulo), '', () => {
       estado.tela = k;
-      estado.avisoGasto = estado.avisoPagamento = null;
+      estado.avisoGasto = estado.avisoPagamento = estado.avisoPago = null;
       sessionStorage.setItem('tela', k);
       mostrarTela();
       if (k === 'gastos' && !estado.gastos) carregarGastos();
@@ -129,7 +129,7 @@ function desenharGastos() {
   if (!comPagos.includes(estado.mes)) estado.mes = comPagos.includes(atual) ? atual : comPagos[comPagos.length - 1];
   const { mes } = estado;
   const k = comPagos.indexOf(mes);
-  const irPara = (m) => { estado.mes = m; estado.avisoGasto = null; estado.tiposAbertos.clear(); desenharGastos(); };
+  const irPara = (m) => { estado.mes = m; estado.avisoGasto = estado.avisoPago = null; estado.tiposAbertos.clear(); desenharGastos(); };
   const doMes = dados.gastos.filter((g) => g.mes === mes);
   const consumo = doMes.filter((g) => !ehExtra(g));
   const total = somar(consumo);
@@ -157,7 +157,7 @@ function desenharGastos() {
       botao(t('Registrar pagamento'), 'acao', () => abrirPagamento(conta))));
   }
   secoes.push(el('div', 'topo ativos', el('h2', '', t('Categorias')), adicionar), ...aviso, consumo.length ? categorias(consumo, total) : el('p', 'sub', t('Nenhum gasto neste mês.')),
-    el('h2', '', t('Pagamentos')), pagamentosDoMes(dados.pagos.filter((p) => p.mes === mes)), ...evolucaoGastos(dados, meses, atual, irPara),
+    el('h2', '', t('Pagamentos')), ...(estado.avisoPago ? [estado.avisoPago] : []), pagamentosDoMes(dados.pagos.filter((p) => p.mes === mes)), ...evolucaoGastos(dados, meses, atual, irPara),
     el('h2', '', t('Gastos por tipo')), ...roscaGastos(dados.gastos, meses, atual));
   caixa.replaceChildren(...secoes);
 }
@@ -267,7 +267,11 @@ function transferir(valor) {
 
 // Um lançamento; ao tocar, abre para alterar.
 function tocavel(g, ...conteudo) {
-  const b = botao('', 'item tocavel', () => abrirGasto(g));
+  return comoBotao(() => abrirGasto(g), conteudo);
+}
+
+function comoBotao(aoTocar, conteudo) {
+  const b = botao('', 'item tocavel', aoTocar);
   b.append(...conteudo);
   return b;
 }
@@ -280,8 +284,8 @@ function pagamentosDoMes(pagos) {
   return el('div', 'caixa', ...pessoas.map((nome) => {
     const lista = pagos.filter((p) => p.pessoa === nome).sort((a, b) => b.data - a.data || b.linha - a.linha);
     return el('div', 'grupo pagamentos', linha(t('{0} pagou', nome), grana(somar(lista), 2), 'nome'),
-      ...lista.map((p) => el('div', 'item', linha(p.item || t('Pagamento'), grana(p.valor, 2)),
-        el('div', 'sub', p.data.toLocaleDateString(Idioma.local(), { day: 'numeric', month: 'short' })))));
+      ...lista.map((p) => comoBotao(() => abrirPagamento(null, p), [linha(p.item || t('Pagamento'), grana(p.valor, 2)),
+        el('div', 'sub', p.data.toLocaleDateString(Idioma.local(), { day: 'numeric', month: 'short' }))])));
   }));
 }
 
