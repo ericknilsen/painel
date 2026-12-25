@@ -2,7 +2,9 @@
 // A escrita aqui é só a quantidade de um ativo, ou o saldo de uma conta, em gravarQuantidade.
 const ABAS = ['Currencies', 'ETFs', 'Ações', 'FIIs', 'Títulos', 'Savings', 'Group Retirement', 'Other', 'Aggregate', 'Invest', 'Net Worth', 'Time Progress', 'Cash Flow', 'Icons'];
 
-async function pedirPlanilha(token, caminho, opcoes = {}, planilha = CONFIG.planilha) {
+let carteira = CONFIG.carteiras[0]; // a que está aberta; lerCarteira escolhe
+
+async function pedirPlanilha(token, caminho, opcoes = {}, planilha = carteira.planilha) {
   const r = await fetch('https://sheets.googleapis.com/v4/spreadsheets/' + planilha + caminho,
     { ...opcoes, headers: { Authorization: 'Bearer ' + token } });
   if (r.ok) return r.json();
@@ -13,9 +15,25 @@ async function pedirPlanilha(token, caminho, opcoes = {}, planilha = CONFIG.plan
   throw erro;
 }
 
+// Abre a primeira carteira a que a conta tem acesso e devolve os nomes das abas. Quem decide o acesso é o compartilhamento no Google.
+async function abrirCarteira(token) {
+  let negado;
+  for (const c of CONFIG.carteiras) {
+    try {
+      const { sheets } = await pedirPlanilha(token, '?fields=sheets.properties.title', {}, c.planilha);
+      carteira = c;
+      return sheets.map((s) => s.properties.title);
+    } catch (e) {
+      if (e.status !== 403 && e.status !== 404) throw e;
+      negado = e;
+    }
+  }
+  throw negado;
+}
+
 async function lerCarteira(token) {
   const pedir = (caminho) => pedirPlanilha(token, caminho);
-  const existentes = (await pedir('?fields=sheets.properties.title')).sheets.map((s) => s.properties.title);
+  const existentes = await abrirCarteira(token);
   const nomes = ABAS.filter((a) => existentes.includes(a));
   const p = new URLSearchParams({ valueRenderOption: 'UNFORMATTED_VALUE' });
   nomes.forEach((n) => p.append('ranges', "'" + n + "'"));
@@ -34,7 +52,7 @@ async function lerCarteira(token) {
 
 // Grava uma quantidade. Antes, relê a linha: só grava se for o mesmo ativo e a quantidade
 // ainda for a que estava na tela. Nunca escreve por cima de fórmula.
-async function gravarQuantidade(token, origem, de, para, planilha = CONFIG.planilha) {
+async function gravarQuantidade(token, origem, de, para, planilha = carteira.planilha) {
   const faixa = (coluna) => "'" + origem.aba + "'!" + coluna + origem.linha;
   const p = new URLSearchParams({ valueRenderOption: 'FORMULA' });
   [origem.coluna, ...origem.confere.map(([c]) => c)].forEach((c) => p.append('ranges', faixa(c)));

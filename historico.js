@@ -1,4 +1,4 @@
-// Fotos mensais da carteira, na planilha CONFIG.historico: uma linha por mês, sempre em CAD.
+// Fotos mensais da carteira, na planilha `historico` da carteira: uma linha por mês, sempre em CAD.
 // Quem grava é um script agendado dentro da própria planilha, todo dia 1º. O painel só lê.
 const ABA_HISTORICO = 'Histórico';
 
@@ -18,7 +18,7 @@ function fotoDe(dados, hoje = new Date()) {
 
 async function lerHistorico(token) {
   const p = new URLSearchParams({ valueRenderOption: 'UNFORMATTED_VALUE', ranges: "'" + ABA_HISTORICO + "'" });
-  return (await pedirPlanilha(token, '/values:batchGet?' + p, {}, CONFIG.historico)).valueRanges[0].values || [];
+  return (await pedirPlanilha(token, '/values:batchGet?' + p, {}, carteira.historico)).valueRanges[0].values || [];
 }
 
 // Fotos da planilha, da mais antiga para a mais nova, com a de agora no lugar da do mês atual.
@@ -150,6 +150,7 @@ function graficoLinha(pontos, nome, curto) {
 
 // Depois de cada leitura, sem atrasar a tela.
 async function buscarHistorico(token) {
+  if (!carteira.historico) return; // esta carteira não tem fotos mensais
   try {
     estado.historico = await lerHistorico(token);
     estado.erroFoto = null;

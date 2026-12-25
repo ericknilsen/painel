@@ -62,7 +62,7 @@ function lerDinheiro(texto) {
   return n > 0 && Number(n.toFixed(2)) === n ? n : null;
 }
 
-// Sem `gasto`, inclui um novo, já no nome da primeira pessoa da aba Aggregate. `modelo` é um novo já preenchido, com a descrição fixa.
+// Sem `gasto`, inclui um novo, já no nome de quem está usando o painel. `modelo` é um novo já preenchido, com a descrição fixa.
 function abrirGasto(gasto, modelo) {
   const inicial = gasto || modelo;
   const { gastos, partes } = estado.gastos;
@@ -87,6 +87,7 @@ function abrirGasto(gasto, modelo) {
   const data = el('input');
   data.type = 'date';
   data.value = paraCampoData(inicial?.data || new Date());
+  pessoa.value = (partes[CONFIG.carteiras.indexOf(carteira)] || partes[0])?.nome || '';
   if (inicial) {
     if (inicial.valor) valor.value = fmt(inicial.valor, 2);
     item.value = inicial.item;
