@@ -215,7 +215,7 @@ main:not([data-screen=spending]) #spending, main:not([data-screen=trips]) #trips
 .track .color { background: var(--color); }
 .columns { display: grid; grid-template-columns: repeat(12, 1fr); }
 .column { display: flex; flex-direction: column; gap: 6px; padding: 0 2px; text-align: center; }
-.stem { display: flex; align-items: flex-end; justify-content: center; height: 160px; }
+.stem { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 160px; }
 .stem i { width: 100%; max-width: 26px; border-radius: 4px 4px 0 0; background: var(--blue); opacity: .4; }
 .current .stem i, .column[aria-pressed=true] .stem i { opacity: 1; }
 .current .sub, .column[aria-pressed=true] .sub { color: var(--ink); font-weight: 600; }
@@ -376,7 +376,7 @@ main:not([data-section=overview]) [data-view=overview], main:not([data-section=a
 @keyframes spin { from { transform: rotate(-200deg); } }
 @keyframes closeRing { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
 .drawing .track i { transform-origin: left; animation: fillBar .8s cubic-bezier(.2, .7, .2, 1) backwards; }
-.drawing .stem i { transform-origin: bottom; animation: riseColumn .7s cubic-bezier(.2, .7, .2, 1) backwards; }
+.drawing .stem { transform-origin: bottom; animation: riseColumn .7s cubic-bezier(.2, .7, .2, 1) backwards; }
 .drawing .curve { stroke-dasharray: 1 1; animation: trace 1s ease-out backwards; }
 .drawing .snapshotPoint, .drawing .reference, .drawing .track .target { animation: appear .4s .5s backwards; }
 @keyframes fillBar { from { transform: scaleX(0); } }
@@ -401,3 +401,9 @@ main:not([data-section=overview]) [data-view=overview], main:not([data-section=a
 .cancelMove { display: block; width: 100%; margin-top: 8px; }
 #trips .monthBar { width: auto; }
 #trips > .notice, #trips > .saved { margin: 0 0 12px; }
+.stem .onTrips { background: #008a17; border-bottom: 2px solid var(--surface); opacity: .55; }
+.stem .onTrips + i { border-radius: 0; }
+:root[data-theme=dark] .stem .onTrips { background: #0aac23; }
+.swatch.tripsSwatch { height: 10px; border-radius: 3px; background: #008a17; }
+:root[data-theme=dark] .swatch.tripsSwatch { background: #0aac23; }
+.header.tappable .row ~ .row > :last-child::after { content: none; }
