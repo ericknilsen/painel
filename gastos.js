@@ -124,9 +124,11 @@ function desenharGastos() {
 
   const hoje = new Date();
   const atual = mesDe(hoje);
-  if (!meses.includes(estado.mes)) estado.mes = meses.includes(atual) ? atual : meses[meses.length - 1];
+  // Um mês só com pagamentos também pode ser aberto, mas não entra nas médias de gastos.
+  const comPagos = [...new Set([...meses, ...dados.pagos.map((p) => p.mes)])].sort();
+  if (!comPagos.includes(estado.mes)) estado.mes = comPagos.includes(atual) ? atual : comPagos[comPagos.length - 1];
   const { mes } = estado;
-  const k = meses.indexOf(mes);
+  const k = comPagos.indexOf(mes);
   const irPara = (m) => { estado.mes = m; estado.avisoGasto = null; estado.tiposAbertos.clear(); desenharGastos(); };
   const doMes = dados.gastos.filter((g) => g.mes === mes);
   const consumo = doMes.filter((g) => !ehExtra(g));
@@ -138,8 +140,8 @@ function desenharGastos() {
     b.disabled = !m;
     return b;
   };
-  const [nomeMes, painelMeses] = calendario(mes, meses, atual, irPara);
-  const cabeca = el('div', 'mes', seta('‹', 'Mês anterior', meses[k - 1]), nomeMes, seta('›', 'Próximo mês', meses[k + 1]));
+  const [nomeMes, painelMeses] = calendario(mes, comPagos, atual, irPara);
+  const cabeca = el('div', 'mes', seta('‹', 'Mês anterior', comPagos[k - 1]), nomeMes, seta('›', 'Próximo mês', comPagos[k + 1]));
 
   // A mesma média da linha tracejada do gráfico.
   const { media } = ultimosDoze(dados.gastos, meses, atual);
@@ -154,7 +156,8 @@ function desenharGastos() {
       ...(certo ? [] : transferir(conta.valor)), ...(estado.avisoPagamento ? [estado.avisoPagamento] : []),
       botao(t('Registrar pagamento'), 'acao', () => abrirPagamento(conta))));
   }
-  secoes.push(el('div', 'topo ativos', el('h2', '', t('Categorias')), adicionar), ...aviso, categorias(consumo, total), ...evolucaoGastos(dados, meses, atual, irPara),
+  secoes.push(el('div', 'topo ativos', el('h2', '', t('Categorias')), adicionar), ...aviso, consumo.length ? categorias(consumo, total) : el('p', 'sub', t('Nenhum gasto neste mês.')),
+    el('h2', '', t('Pagamentos')), pagamentosDoMes(dados.pagos.filter((p) => p.mes === mes)), ...evolucaoGastos(dados, meses, atual, irPara),
     el('h2', '', t('Gastos por tipo')), ...roscaGastos(dados.gastos, meses, atual));
   caixa.replaceChildren(...secoes);
 }
@@ -270,6 +273,18 @@ function tocavel(g, ...conteudo) {
 }
 
 // Uma linha por categoria; ao tocar, abre os lançamentos do mês.
+// O que cada pessoa mandou à outra no mês, da aba Paid.
+function pagamentosDoMes(pagos) {
+  if (!pagos.length) return el('p', 'sub', t('Nenhum pagamento neste mês.'));
+  const pessoas = [...new Set(pagos.map((p) => p.pessoa))];
+  return el('div', 'caixa', ...pessoas.map((nome) => {
+    const lista = pagos.filter((p) => p.pessoa === nome).sort((a, b) => b.data - a.data || b.linha - a.linha);
+    return el('div', 'grupo pagamentos', linha(t('{0} pagou', nome), grana(somar(lista), 2), 'nome'),
+      ...lista.map((p) => el('div', 'item', linha(p.item || t('Pagamento'), grana(p.valor, 2)),
+        el('div', 'sub', p.data.toLocaleDateString(Idioma.local(), { day: 'numeric', month: 'short' })))));
+  }));
+}
+
 function categorias(gastos, total) {
   const grupos = new Map();
   gastos.forEach((g) => grupos.set(g.tipo, [...(grupos.get(g.tipo) || []), g]));
