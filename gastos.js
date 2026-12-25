@@ -129,9 +129,10 @@ function desenharGastos() {
       el('div', 'nome', certo ? t('Tudo certo') : t('{0} deve {1} a {2}', conta.deve, grana(conta.valor, 2), conta.recebe)),
       ...(certo ? [] : transferir(conta.valor))));
   }
-  secoes.push(el('div', 'topo ativos', el('h2', '', t('Categorias')), adicionar), ...aviso, categorias(consumo, total), el('h2', '', t('Evolução dos gastos')), abasDoGrafico(),
+  secoes.push(el('div', 'topo ativos', el('h2', '', t('Categorias')), adicionar), ...aviso, categorias(consumo, total), el('h2', '', t('Evolução dos gastos')), abasDe('periodoGastos', MES_OU_ANO),
     estado.periodoGastos === 'ano' ? porAno(dados.gastos, atual) : dozeMeses(dados, meses, atual, irPara),
-    el('h2', '', t('Gastos por tipo')), ...roscaGastos(dados.gastos, meses, atual));
+    el('h2', '', t('Gastos por tipo')), ...roscaGastos(dados.gastos, meses, atual),
+    ...porPessoa(dados, meses, atual, irPara));
   caixa.replaceChildren(...secoes);
 }
 
@@ -269,27 +270,26 @@ function categorias(gastos, total) {
   }));
 }
 
-function abasDoGrafico() {
-  return el('div', 'opcoes periodos', ...[['mes', 'Últimos 12 meses'], ['ano', 'Por ano']].map(([k, rotulo]) => {
-    const b = botao(t(rotulo), '', () => { estado.periodoGastos = k; desenharGastos(); });
-    b.setAttribute('aria-pressed', estado.periodoGastos === k);
+// Abas de período de um gráfico; `campo` guarda a escolha em `estado`.
+function abasDe(campo, pares) {
+  return el('div', 'opcoes periodos', ...pares.map(([k, rotulo]) => {
+    const id = campo + '-' + k;
+    const b = botao(t(rotulo), '', () => {
+      estado[campo] = k;
+      desenharGastos();
+      document.querySelector('#gastos [data-aba="' + id + '"]')?.focus({ preventScroll: true });
+    });
+    b.dataset.aba = id;
+    b.setAttribute('aria-pressed', estado[campo] === k);
     return b;
   }));
 }
+const MES_OU_ANO = [['mes', 'Últimos 12 meses'], ['ano', 'Por ano']];
 
 // Rosca com os gastos somados por tipo. Ao tocar em um tipo, o centro mostra a parte dele.
 function roscaGastos(gastos, meses, atual) {
-  const redesenhar = (foco) => {
-    desenharGastos();
-    document.querySelector('#gastos ' + foco)?.focus({ preventScroll: true });
-  };
   const janela = estado.periodoTipos === 'tudo' ? meses : ultimosDoze(gastos, meses, atual).lista.map((m) => m.mes).filter((m) => m >= meses[0]);
-  const abas = el('div', 'opcoes periodos', ...[['tudo', 'Todo o período'], ['doze', 'Últimos 12 meses']].map(([k, rotulo]) => {
-    const b = botao(t(rotulo), '', () => { estado.periodoTipos = k; redesenhar('[data-periodo=' + k + ']'); });
-    b.dataset.periodo = k;
-    b.setAttribute('aria-pressed', estado.periodoTipos === k);
-    return b;
-  }));
+  const abas = abasDe('periodoTipos', [['tudo', 'Todo o período'], ['doze', 'Últimos 12 meses']]);
   const grupos = new Map();
   gastos.filter((g) => janela.includes(g.mes) && !ehExtra(g)).forEach((g) => grupos.set(g.tipo, (grupos.get(g.tipo) || 0) + g.valor));
   const partes = [...grupos].map(([tipo, valor]) => ({ tipo, valor, cor: 'c' + (TIPOS_GASTO[tipo]?.[2] ?? 0) })).filter((p) => p.valor > 0).sort((a, b) => b.valor - a.valor);
@@ -298,7 +298,8 @@ function roscaGastos(gastos, meses, atual) {
   const aberta = partes.find((p) => p.tipo === estado.tipoRosca);
   const abrir = (p) => {
     estado.tipoRosca = p === aberta ? null : p.tipo;
-    redesenhar('[data-parte="' + CSS.escape(p.tipo) + '"]');
+    desenharGastos();
+    document.querySelector('#gastos [data-parte="' + CSS.escape(p.tipo) + '"]')?.focus({ preventScroll: true });
   };
   const svg = (tag, attrs) => {
     const e = document.createElementNS('http://www.w3.org/2000/svg', tag);
@@ -351,18 +352,19 @@ function graficoColunas(classe, colunas, maximo, linhas = []) {
 }
 
 // Uma coluna por ano, com o total. A média usa só meses fechados: assim um ano incompleto pode ser comparado.
-function porAno(gastos, atual) {
-  const lista = [...new Set(gastos.map((g) => g.mes.slice(0, 4)))].sort().map((ano) => {
+// Em um gráfico por pessoa, `todos` são os meses da planilha: um mês sem gastos dela também conta na média.
+function porAno(gastos, atual, todos = null, maximo = 0) {
+  const lista = [...new Set((todos || gastos.map((g) => g.mes)).map((m) => m.slice(0, 4)))].sort().map((ano) => {
     const doAno = gastos.filter((g) => g.mes.startsWith(ano) && !ehExtra(g));
     const fechados = doAno.filter((g) => g.mes < atual);
-    const meses = new Set(fechados.map((g) => g.mes)).size;
+    const meses = todos ? todos.filter((m) => m.startsWith(ano) && m < atual).length : new Set(fechados.map((g) => g.mes)).size;
     return { ano, valor: somar(doAno), media: meses ? somar(fechados) / meses : null };
   });
   const colunas = graficoColunas('anos', (topo) => lista.map((a) => {
     const c = el('div', 'coluna', haste(a.valor, topo), el('span', 'sub', a.ano), el('span', 'valorAno', grana(a.valor)));
     if (a.ano === estado.mes.slice(0, 4)) c.classList.add('atual');
     return c;
-  }), Math.max(...lista.map((a) => a.valor)));
+  }), Math.max(maximo, ...lista.map((a) => a.valor)));
   return el('div', 'caixa bloco', colunas, ...lista.filter((a) => a.media !== null).map((a) => linha(t('Média por mês em {0}', a.ano), grana(a.media), 'media')));
 }
 
@@ -417,7 +419,7 @@ function usoDoLimite(total, limite, mes, emAndamento) {
 }
 
 // Uma coluna por mês; ao tocar, a tela passa para aquele mês.
-function dozeMeses({ gastos, renda }, meses, atual, irPara) {
+function dozeMeses({ gastos, renda }, meses, atual, irPara, maximo = 0) {
   const { lista, media } = ultimosDoze(gastos, meses, atual);
   const linhas = [];
   if (renda > 0) linhas.push({ cor: 'limite', valor: renda * LIMITE, rotulo: t('Limite ({0}% da renda)', LIMITE * 100) });
@@ -430,7 +432,34 @@ function dozeMeses({ gastos, renda }, meses, atual, irPara) {
     b.dataset.dica = nomeDoMes(m.mes) + '\n' + grana(m.valor);
     b.disabled = !meses.includes(m.mes);
     return b;
-  }), Math.max(...lista.map((m) => m.valor), ...linhas.map((l) => l.valor)), linhas);
+  }), Math.max(maximo, ...lista.map((m) => m.valor), ...linhas.map((l) => l.valor)), linhas);
   return el('div', 'caixa bloco', colunas,
     ...linhas.map((l) => linha(el('span', '', el('i', 'amostra ' + l.cor), l.rotulo), grana(l.valor), 'media')));
+}
+
+// O mesmo gráfico para cada pessoa que pagou. A escala é igual em todos, para comparar um com o outro.
+function porPessoa({ gastos, partes }, meses, atual, irPara) {
+  const consumo = gastos.filter((g) => !ehExtra(g));
+  const pessoas = [...new Set([...partes.map((p) => p.nome), ...consumo.map((g) => g.pessoa)])]
+    .map((nome) => ({ nome, gastos: consumo.filter((g) => g.pessoa === nome) })).filter((p) => p.nome && p.gastos.length);
+  if (pessoas.length < 2) return [];
+  const ano = estado.periodoPessoas === 'ano';
+  const { lista } = ultimosDoze(consumo, meses, atual);
+  const fatias = ano ? [...new Set(meses.map((m) => m.slice(0, 4)))] : lista.map((m) => m.mes);
+  const maximo = Math.max(...pessoas.flatMap((p) => fatias.map((f) => somar(p.gastos.filter((g) => g.mes.startsWith(f))))));
+  return [el('h2', '', t('Gastos por pessoa')), abasDe('periodoPessoas', MES_OU_ANO), ...pessoas.map((p) => {
+    // Ao trocar o mês, o que está acima muda de altura: a tela acompanha o gráfico tocado.
+    const manter = (m) => {
+      const antes = caixa.getBoundingClientRect().top;
+      irPara(m);
+      const nova = document.querySelector('#gastos [data-pessoa="' + CSS.escape(p.nome) + '"]');
+      scrollBy(0, nova.getBoundingClientRect().top - antes);
+    };
+    const caixa = ano ? porAno(p.gastos, atual, meses, maximo) : dozeMeses({ gastos: p.gastos, renda: 0 }, meses, atual, manter, maximo);
+    caixa.classList.add('dePessoa');
+    caixa.dataset.pessoa = p.nome;
+    caixa.prepend(el('h3', 'nome', p.nome));
+    if (!ano) caixa.append(linha(nomeDoMes(estado.mes), grana(somar(p.gastos.filter((g) => g.mes === estado.mes))), 'media'));
+    return caixa;
+  })];
 }

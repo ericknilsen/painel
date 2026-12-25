@@ -88,6 +88,7 @@ const INGLES = {
   'Próximo mês': 'Next month',
   'Ano anterior': 'Previous year',
   'Gastos por tipo': 'Spending by type',
+  'Gastos por pessoa': 'Spending by person',
   'Todo o período': 'All time',
   'De {0} a {1}': '{0} to {1}',
   'Nenhum gasto neste período.': 'No expenses in this period.',

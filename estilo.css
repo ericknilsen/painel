@@ -255,3 +255,5 @@ main:not([data-tela=gastos]) #gastos, main[data-tela=gastos] .soInvestir { displ
 .recado svg { flex: none; width: 20px; height: 20px; fill: none; stroke: var(--tom); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .perto { --tom: #d28e05; }
 .perigoso { --tom: var(--alert); }
+.dePessoa + .dePessoa { margin-top: 12px; }
+.dePessoa h3 { margin: 0 0 8px; font-size: 16px; }

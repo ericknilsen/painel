@@ -9,7 +9,7 @@ const TIPOS = ['ETFs de ações', 'ETFs de caixa', 'Conta e poupança', 'ETFs de
   'Previdência', 'Ações e FIIs do Brasil', 'Ouro, prata e cripto'];
 const estado = { quadro: 'classe', parte: null, quantia: '1000', aporte: null, opcao: null, recorte: null, simulado: {}, busca: '', dados: null, visao: 'tipo', pais: 'Tudo', moeda: 'CAD', abertos: new Set(), oculto: false, editando: null, gravado: null,
   login: null, erro: null, foto: null, historico: null, erroFoto: null, periodo: 'mes',
-  tela: sessionStorage.getItem('tela') === 'gastos' ? 'gastos' : 'investimentos', gastos: null, erroGastos: null, mes: null, periodoGastos: 'mes', periodoTipos: 'tudo', tipoRosca: null, avisoGasto: null, tiposAbertos: new Set() };
+  tela: sessionStorage.getItem('tela') === 'gastos' ? 'gastos' : 'investimentos', gastos: null, erroGastos: null, mes: null, periodoGastos: 'mes', periodoTipos: 'tudo', periodoPessoas: 'mes', tipoRosca: null, avisoGasto: null, tiposAbertos: new Set() };
 const $ = (id) => document.getElementById(id);
 
 const fmt = (n, casas) => n.toLocaleString(Idioma.local(), { minimumFractionDigits: casas, maximumFractionDigits: casas });
