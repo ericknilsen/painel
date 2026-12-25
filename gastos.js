@@ -84,7 +84,7 @@ function mostrarTela() {
   $('telas').replaceChildren(...[['investimentos', 'Investimentos'], ['gastos', 'Gastos']].map(([k, rotulo]) => {
     const b = botao(t(rotulo), '', () => {
       estado.tela = k;
-      estado.avisoGasto = null;
+      estado.avisoGasto = estado.avisoPagamento = null;
       sessionStorage.setItem('tela', k);
       mostrarTela();
       if (k === 'gastos' && !estado.gastos) carregarGastos();
@@ -151,7 +151,8 @@ function desenharGastos() {
     const certo = conta.valor < 0.005;
     secoes.push(el('div', 'caixa bloco conta',
       el('div', 'nome', certo ? t('Tudo certo') : t('{0} deve {1} a {2}', conta.deve, grana(conta.valor, 2), conta.recebe)),
-      ...(certo ? [] : transferir(conta.valor))));
+      ...(certo ? [] : transferir(conta.valor)), ...(estado.avisoPagamento ? [estado.avisoPagamento] : []),
+      botao(t('Registrar pagamento'), 'acao', () => abrirPagamento(conta))));
   }
   secoes.push(el('div', 'topo ativos', el('h2', '', t('Categorias')), adicionar), ...aviso, categorias(consumo, total), ...evolucaoGastos(dados, meses, atual, irPara),
     el('h2', '', t('Gastos por tipo')), ...roscaGastos(dados.gastos, meses, atual));

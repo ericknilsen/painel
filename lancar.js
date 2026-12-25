@@ -1,22 +1,25 @@
-// Formulário de gastos: inclui, altera ou apaga uma linha da aba Expenses.
+// Formulário de gastos: inclui, altera ou apaga uma linha da aba Expenses. Os pagamentos do acerto vão para a aba Paid.
 const COLUNAS_GASTO = ['Type', 'Item', 'Value', 'Person', 'Date'];
+const COLUNAS_PAGO = ['Person', 'Item', 'Value', 'Date'];
+const colunasDe = (aba) => (aba === 'Paid' ? COLUNAS_PAGO : COLUNAS_GASTO);
 const doisDigitos = (n) => String(n).padStart(2, '0');
 const paraCampoData = (d) => d.getFullYear() + '-' + doisDigitos(d.getMonth() + 1) + '-' + doisDigitos(d.getDate());
 const paraNumeroData = (texto) => { const [a, m, d] = texto.split('-').map(Number); return (Date.UTC(a, m - 1, d) - Date.UTC(1899, 11, 30)) / 864e5; };
 
 // Relê a aba antes de gravar. Com `linha`, só segue se ela ainda estiver como `de`.
-async function prepararGasto(token, linha, de) {
-  const p = new URLSearchParams({ valueRenderOption: 'UNFORMATTED_VALUE', ranges: "'Expenses'" });
+async function prepararGasto(token, linha, de, aba = 'Expenses') {
+  const colunas = colunasDe(aba);
+  const p = new URLSearchParams({ valueRenderOption: 'UNFORMATTED_VALUE', ranges: "'" + aba + "'" });
   const [abas, r] = await Promise.all([pedirPlanilha(token, '?fields=sheets.properties(title,sheetId)', {}, CONFIG.gastos),
     pedirPlanilha(token, '/values:batchGet?' + p, {}, CONFIG.gastos)]);
   const avisos = [];
-  const linhas = cartLerAba_([...(r.valueRanges[0].values || []), []], 'Expenses', COLUNAS_GASTO, avisos);
-  if (avisos.length) throw erroT('As colunas da aba {0} mudaram. Nada foi gravado.', 'Expenses');
+  const linhas = cartLerAba_([...(r.valueRanges[0].values || []), []], aba, colunas, avisos);
+  if (avisos.length) throw erroT('As colunas da aba {0} mudaram. Nada foi gravado.', aba);
   const atual = linha && linhas.find((l) => l._linha === linha);
-  if (linha && (!atual || COLUNAS_GASTO.some((c) => atual[c] !== de[c]))) {
+  if (linha && (!atual || colunas.some((c) => atual[c] !== de[c]))) {
     throw erroT('A planilha mudou desde a última leitura. Nada foi gravado: toque em Atualizar e tente de novo.');
   }
-  return { sheetId: abas.sheets.find((s) => s.properties.title === 'Expenses').properties.sheetId,
+  return { sheetId: abas.sheets.find((s) => s.properties.title === aba).properties.sheetId,
     coluna: (c) => linhas[0]._colunas[c].charCodeAt(0) - 65 };
 }
 
@@ -24,10 +27,11 @@ const celulaGasto = (v) => (v === '' ? {} : { userEnteredValue: typeof v === 'nu
 const FORMATO_DATA = { userEnteredFormat: { numberFormat: { type: 'DATE', pattern: 'd/m/yyyy' } } };
 const enviarGasto = (token, requests) => pedirPlanilha(token, ':batchUpdate', { method: 'POST', body: JSON.stringify({ requests }) }, CONFIG.gastos);
 
-async function incluirGasto(token, novo) {
-  const { sheetId, coluna } = await prepararGasto(token);
-  const values = Array.from({ length: Math.max(...COLUNAS_GASTO.map(coluna)) + 1 }, () => ({}));
-  COLUNAS_GASTO.forEach((c) => { values[coluna(c)] = { ...celulaGasto(novo[c]), ...(c === 'Date' ? FORMATO_DATA : {}) }; });
+async function incluirGasto(token, novo, aba = 'Expenses') {
+  const { sheetId, coluna } = await prepararGasto(token, null, null, aba);
+  const colunas = colunasDe(aba);
+  const values = Array.from({ length: Math.max(...colunas.map(coluna)) + 1 }, () => ({}));
+  colunas.forEach((c) => { values[coluna(c)] = { ...celulaGasto(novo[c]), ...(c === 'Date' ? FORMATO_DATA : {}) }; });
   await enviarGasto(token, [{ appendCells: { sheetId, rows: [{ values }], fields: 'userEnteredValue,userEnteredFormat.numberFormat' } }]);
 }
 
@@ -45,8 +49,8 @@ async function alterarGasto(token, linha, de, para) {
 }
 
 // Tira a linha inteira, para não ficar um buraco no meio da aba.
-async function apagarGasto(token, linha, de) {
-  const { sheetId } = await prepararGasto(token, linha, de);
+async function apagarGasto(token, linha, de, aba = 'Expenses') {
+  const { sheetId } = await prepararGasto(token, linha, de, aba);
   await enviarGasto(token, [{ deleteDimension: { range: { sheetId, dimension: 'ROWS', startIndex: linha - 1, endIndex: linha } } }]);
 }
 
@@ -191,21 +195,21 @@ function confirmarApagar(gasto, form) {
 }
 
 // Mostra o que foi feito, com a opção de desfazer.
-function avisarGasto(mensagem, aoDesfazer) {
+function avisarGasto(mensagem, aoDesfazer, campo = 'avisoGasto') {
   const texto = el('span', 'sub', mensagem);
   texto.setAttribute('role', 'status');
   const desfazer = botao(t('Desfazer'), 'acao', async () => {
     desfazer.disabled = true;
     try {
       await aoDesfazer();
-      estado.avisoGasto = null;
+      estado[campo] = null;
       await carregarGastos();
     } catch (e) {
       texto.textContent = e.partes ? e.message : t('A conexão falhou. Toque em Atualizar para ver como ficou.');
       desfazer.disabled = false;
     }
   });
-  estado.avisoGasto = el('div', 'gravado', texto, ...(aoDesfazer ? [desfazer] : []));
+  estado[campo] = el('div', 'gravado', texto, ...(aoDesfazer ? [desfazer] : []));
   desenharGastos();
   desenharExtras();
 }
@@ -224,4 +228,73 @@ async function mostrarGasto(novo, data, antes) {
     estado.mes = mesDe(antes.data);
     estado.tiposAbertos = new Set([antes.tipo]);
   }));
+}
+
+// Registra o que uma pessoa mandou à outra. Já vem com quem deve e o valor que zera o acerto; um valor menor abate só uma parte.
+function abrirPagamento(conta) {
+  const { gastos, pagos, partes } = estado.gastos;
+  const nomes = partes.map((p) => p.nome);
+  const campo = (rotulo, controle, largo) => el('label', 'campo sub' + (largo ? ' largo' : ''), el('span', '', t(rotulo)), controle);
+  const valor = el('input');
+  valor.inputMode = 'decimal';
+  valor.autocomplete = 'off';
+  valor.placeholder = fmt(25.9, 2);
+  if (conta.valor >= 0.005) valor.value = fmt(conta.valor, 2);
+  const data = el('input');
+  data.type = 'date';
+  data.value = paraCampoData(new Date());
+  const pessoa = el('select', '', ...nomes.map((n) => new Option(n, n)));
+  pessoa.value = conta.deve;
+  const item = el('input');
+  item.autocomplete = 'off';
+  item.value = 'Payment';
+  const aviso = el('p', 'sub');
+  aviso.setAttribute('role', 'status');
+  const salvar = el('button', 'entrar', t('Registrar pagamento'));
+  const lido = () => ({ Person: pessoa.value, Item: item.value.trim(), Value: lerDinheiro(valor.value), Date: data.value ? paraNumeroData(data.value) : '' });
+  const conferir = () => {
+    const novo = lido();
+    const falta = novo.Value === null ? t('Digite o valor, por exemplo {0}', fmt(25.9, 2))
+      : !data.value ? t('Escolha a data.')
+        : !novo.Item ? t('Digite a descrição.') : '';
+    salvar.disabled = Boolean(falta);
+    if (falta) { aviso.textContent = falta; return; }
+    const depois = acerto(gastos, [...pagos, { pessoa: novo.Person, valor: novo.Value }], partes);
+    const repetido = pagos.some((p) => p.pessoa === novo.Person && p.valor === novo.Value && paraCampoData(p.data) === data.value);
+    aviso.textContent = (repetido ? t('Atenção: já existe um pagamento igual nesta data.') + ' ' : '')
+      + (depois.valor < 0.005 ? t('Depois deste pagamento, o acerto fica zerado.')
+        : t('Depois deste pagamento: {0} deve {1} a {2}.', depois.deve, grana(depois.valor, 2), depois.recebe));
+  };
+  valor.oninput = data.oninput = item.oninput = pessoa.onchange = conferir;
+
+  const janela = $('janela');
+  const fechar = botao('×', 'fechar', () => janela.close());
+  fechar.setAttribute('aria-label', t('Fechar'));
+  const form = el('form', 'novo', el('div', 'topo', el('h2', '', t('Registrar pagamento')), fechar),
+    el('div', 'grade', campo('Valor, em CAD', valor), campo('Data', data), campo('Quem pagou', pessoa), campo('Descrição', item)), aviso, salvar);
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    if (salvar.disabled) return;
+    const novo = lido();
+    const controles = [...form.elements];
+    controles.forEach((x) => { x.disabled = true; });
+    aviso.textContent = t('Gravando na planilha…');
+    try {
+      await incluirGasto(tokenOuErro(), novo, 'Paid');
+    } catch (erro) {
+      controles.forEach((x) => { x.disabled = false; });
+      aviso.textContent = erro.partes ? erro.message : t('A conexão falhou. Atualize e veja se o acerto mudou antes de tentar de novo.');
+      return;
+    }
+    janela.close();
+    estado.avisoPagamento = null;
+    await carregarGastos();
+    if (!estado.gastos) return;
+    const gravado = estado.gastos.pagos.findLast((p) => COLUNAS_PAGO.every((c) => p.bruto[c] === novo[c]));
+    avisarGasto(t('Pagamento registrado: {0}, de {1}.', grana(novo.Value, 2), novo.Person),
+      gravado && (() => apagarGasto(tokenOuErro(), gravado.linha, gravado.bruto, 'Paid')), 'avisoPagamento');
+  };
+  conferir();
+  janela.replaceChildren(form);
+  janela.showModal();
 }
