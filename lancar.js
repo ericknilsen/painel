@@ -308,7 +308,10 @@ function abrirPagamento(conta, pago) {
     }
     janela.close();
     estado.avisoPagamento = estado.avisoPago = null;
-    if (pago) estado.mes = mes;
+    if (pago) {
+      estado.mes = mes;
+      estado.pagosAbertos.add(pessoa.value);
+    }
     await carregarGastos();
     if (!estado.gastos) return;
     if (pago) {

@@ -156,9 +156,9 @@ function desenharGastos() {
       ...(certo ? [] : transferir(conta.valor)), ...(estado.avisoPagamento ? [estado.avisoPagamento] : []),
       botao(t('Registrar pagamento'), 'acao', () => abrirPagamento(conta))));
   }
-  secoes.push(el('div', 'topo ativos', el('h2', '', t('Categorias')), adicionar), ...aviso, consumo.length ? categorias(consumo, total) : el('p', 'sub', t('Nenhum gasto neste mês.')),
-    el('h2', '', t('Pagamentos')), ...(estado.avisoPago ? [estado.avisoPago] : []), pagamentosDoMes(dados.pagos.filter((p) => p.mes === mes)), ...evolucaoGastos(dados, meses, atual, irPara),
-    el('h2', '', t('Gastos por tipo')), ...roscaGastos(dados.gastos, meses, atual));
+  secoes.push(el('div', 'topo ativos', el('h2', '', t('Categorias')), adicionar), ...aviso, consumo.length ? categorias(consumo, total) : el('p', 'sub', t('Nenhum gasto neste mês.')), ...evolucaoGastos(dados, meses, atual, irPara),
+    el('h2', '', t('Gastos por tipo')), ...roscaGastos(dados.gastos, meses, atual),
+    el('h2', '', t('Pagamentos') + ' · ' + nomeDoMes(mes)), ...(estado.avisoPago ? [estado.avisoPago] : []), pagamentosDoMes(dados.pagos.filter((p) => p.mes === mes)));
   caixa.replaceChildren(...secoes);
 }
 
@@ -277,15 +277,23 @@ function comoBotao(aoTocar, conteudo) {
 }
 
 // Uma linha por categoria; ao tocar, abre os lançamentos do mês.
-// O que cada pessoa mandou à outra no mês, da aba Paid.
+// O que cada pessoa mandou à outra no mês, da aba Paid. Cada pessoa é uma gaveta que começa fechada, só com o total.
 function pagamentosDoMes(pagos) {
   if (!pagos.length) return el('p', 'sub', t('Nenhum pagamento neste mês.'));
   const pessoas = [...new Set(pagos.map((p) => p.pessoa))];
   return el('div', 'caixa', ...pessoas.map((nome) => {
     const lista = pagos.filter((p) => p.pessoa === nome).sort((a, b) => b.data - a.data || b.linha - a.linha);
-    return el('div', 'grupo pagamentos', linha(t('{0} pagou', nome), grana(somar(lista), 2), 'nome'),
-      ...lista.map((p) => comoBotao(() => abrirPagamento(null, p), [linha(p.item || t('Pagamento'), grana(p.valor, 2)),
-        el('div', 'sub', p.data.toLocaleDateString(Idioma.local(), { day: 'numeric', month: 'short' }))])));
+    const aberto = estado.pagosAbertos.has(nome);
+    const cab = botao('', 'cab', () => {
+      if (!estado.pagosAbertos.delete(nome)) estado.pagosAbertos.add(nome);
+      desenharGastos();
+      document.querySelector('#gastos [data-pagador="' + CSS.escape(nome) + '"]')?.focus({ preventScroll: true });
+    });
+    cab.dataset.pagador = nome;
+    cab.setAttribute('aria-expanded', aberto);
+    cab.append(linha(t('{0} pagou', nome), grana(somar(lista), 2), 'nome'));
+    return el('div', 'grupo pagamentos', cab, ...(aberto ? [el('div', 'itens', ...lista.map((p) => comoBotao(() => abrirPagamento(null, p), [linha(p.item || t('Pagamento'), grana(p.valor, 2)),
+        el('div', 'sub', p.data.toLocaleDateString(Idioma.local(), { day: 'numeric', month: 'short' }))])))] : []));
   }));
 }
 

@@ -265,5 +265,5 @@ main:not([data-tela=gastos]) #gastos, main[data-tela=gastos] .soInvestir { displ
 #extrasHipoteca { margin-top: 12px; border-top: 0; }
 #extrasHipoteca .itens { padding-left: 0; padding-right: 0; }
 #extrasHipoteca .acao { text-align: left; }
-.pagamentos { padding: 14px 16px 8px; }
-.pagamentos > .nome { margin-bottom: 8px; }
+.pagamentos .cab .linha > :last-child::after { content: ''; display: inline-block; width: 7px; height: 7px; margin: 0 3px 3px 12px; border: solid var(--ink-2); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.pagamentos .cab[aria-expanded=true] .linha > :last-child::after { margin-bottom: -1px; transform: rotate(225deg); }
