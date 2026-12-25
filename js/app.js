@@ -75,6 +75,8 @@ function buttons(id, options, key) {
       else state.editing = state.saved = null;
       if (key !== 'currency' && key !== 'bucket') state.expanded.clear();
       render();
+      if (key === 'bucket') animateCharts(k === 'target' ? '#allocation' : '#donut');
+      if (key === 'view' || key === 'country') animateCharts('#list');
     };
     return b;
   }));
@@ -695,10 +697,12 @@ async function load() {
   try {
     const data = await readPortfolio(token);
     if (!Login.token()) return; // access expired while reading, and the screen is already asking to sign in
+    const first = !state.data;
     state.data = data;
     state.login = state.error = null;
     state.snapshot = snapshotOf(state.data);
     render();
+    if (first && state.screen === 'investments') animateCharts('main');
     if (state.screen === 'investments') document.querySelector('.navAdd').disabled = false;
     if (state.screen === 'spending' && state.spending) renderSpending(); // now with the bank icons
     fetchHistory(token);
@@ -722,7 +726,7 @@ document.documentElement.addEventListener('pointerleave', () => { $('tip').hidde
 
 setTool('hide', 'Hide');
 setTool('refresh', 'Refresh');
-$('trend').addEventListener('toggle', () => { if (state.data) renderTrend(); });
+$('trend').addEventListener('toggle', () => { if (state.data) renderTrend(); if ($('trend').open) animateCharts('#snapshots'); });
 $('refresh').onclick = load;
 $('theme').onclick = Theme.toggle;
 $('language').onclick = () => {
