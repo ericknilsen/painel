@@ -107,7 +107,9 @@ flowchart TB
 **Trips**, in two sections: Trip and Compare
 
 - The cost of each trip by type and what each person pays: flights and lodging are split in half, everything else follows the household split.
+- Each category holds its own expenses. An expense entered in Household spending can be moved to a trip, keeping who paid.
 - A chart comparing the trips, in total or for one person.
+- Trip expenses with a payer count in the settlement, each with its own split.
 - Trips stay out of the Spending screen, but each person's share counts in their average spending and goal for the 12 months after the trip.
 
 There are light and dark themes, English and Portuguese, and a button to hide the amounts.
