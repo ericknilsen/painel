@@ -85,21 +85,54 @@ function settlement(spending, payments, shares) {
   return net < 0 ? { debtor: a, creditor: b, amount: -net } : { debtor: b, creditor: a, amount: net };
 }
 
+// Each screen is split into sections, so nothing important is far down the page.
+const SECTIONS = {
+  investments: [['overview', 'Overview'], ['assets', 'Assets'], ['plan', 'Planning']],
+  spending: [['month', 'Month'], ['history', 'History']],
+};
+const NAV_ICONS = {
+  investments: ['M4 19.5h16', 'M4.5 15l5-5 3.5 3.5 6.5-7', 'M15 6.5h4.5V11'],
+  spending: ['M6 3h12v18l-3-2-3 2-3-2-3 2z', 'M9.5 8.5h5', 'M9.5 12.5h5'],
+  add: ['M12 5.5v13', 'M5.5 12h13'],
+};
+
+function goToSection(section) {
+  state.section[state.screen] = section;
+  showScreen();
+  scrollTo(0, 0);
+}
+
 function showScreen() {
-  document.querySelector('main').dataset.screen = state.screen;
-  $('screens').hidden = false;
-  $('screens').replaceChildren(...[['investments', 'Investments'], ['spending', 'Spending']].map(([k, label]) => {
-    const b = button(t(label), '', () => {
+  const { screen } = state;
+  document.querySelector('main').dataset.screen = screen;
+  document.querySelector('main').dataset.section = state.section[screen];
+  $('screens').hidden = $('sections').hidden = false;
+  const [investments, spending] = [['investments', 'Investments'], ['spending', 'Spending']].map(([k, label]) => {
+    const b = button('', 'navItem', () => {
+      if (k === screen) return scrollTo(0, 0);
       state.screen = k;
       state.expenseNotice = state.settlementNotice = state.paymentNotice = null;
       sessionStorage.setItem('screen', k);
       showScreen();
+      scrollTo(0, 0);
       if (k === 'spending' && !state.spending) loadSpending();
     });
-    b.setAttribute('aria-pressed', state.screen === k);
+    b.append(strokes(NAV_ICONS[k]), el('span', '', t(label)));
+    if (k === screen) b.setAttribute('aria-current', 'page');
+    return b;
+  });
+  // The main action of the screen, always within reach of the thumb.
+  const inSpending = screen === 'spending';
+  const add = button('', 'navAdd', () => (inSpending ? openExpense() : openNewHolding()));
+  add.append(strokes(NAV_ICONS.add), el('span', '', t(inSpending ? 'Add expense' : 'Add holding')));
+  add.disabled = !(inSpending ? state.spending : state.data);
+  $('screens').replaceChildren(investments, add, spending);
+  $('sections').replaceChildren(...SECTIONS[screen].map(([k, label]) => {
+    const b = button(t(label), '', () => goToSection(k));
+    b.setAttribute('aria-pressed', state.section[screen] === k);
     return b;
   }));
-  if (state.screen === 'spending') renderSpending();
+  if (inSpending) renderSpending();
   else if (state.data) { showActiveTab(); renderTrend(); renderExtras(); } // measurements that need the screen to be visible
 }
 
@@ -152,19 +185,24 @@ function renderSpending() {
 
   // The same average as the dashed line in the chart.
   const { average } = lastTwelve(data.spending, months, current);
-  const sections = [...warnings, heading, monthsPanel, monthOverview(total, data.income * LIMIT, average, month === current)];
+  const navAdd = document.querySelector('.navAdd');
+  if (navAdd && state.screen === 'spending') navAdd.disabled = false;
+  if (state.section.spending === 'history') {
+    return box.replaceChildren(...warnings, el('div', 'twoColumns', el('div', '', ...spendingTrend(data, months, current, goTo)),
+      el('div', '', el('h2', '', t('Spending by type')), ...spendingDonut(data.spending, months, current))));
+  }
+  const summary = [monthOverview(total, data.income * LIMIT, average, month === current)];
   const balance = settlement(data.spending, data.payments, data.shares);
   if (balance) {
     const settled = balance.amount < 0.005;
-    sections.push(el('div', 'box block balance',
-      el('div', 'name', settled ? t('All settled') : t('{0} owes {2} {1}', balance.debtor, cadMoney(balance.amount, 2), balance.creditor)),
-      ...(settled ? [] : transferLinks(balance.amount)), ...(state.settlementNotice ? [state.settlementNotice] : []),
-      button(t('Record payment'), 'action', () => openPayment(balance))));
+    summary.push(el('div', 'box block balance',
+      ...(settled ? [el('div', 'name', t('All settled'))] : transferLinks(balance.amount, t('{0} owes {2} {1}', balance.debtor, cadMoney(balance.amount, 2), balance.creditor))), ...(state.settlementNotice ? [state.settlementNotice] : []),
+      button(t('Record payment'), 'action soft', () => openPayment(balance))));
   }
-  sections.push(el('div', 'top holdings', el('h2', '', t('Categories')), addButton), ...notice, consumption.length ? categoryList(consumption, total) : el('p', 'sub', t('No expenses this month.')), ...spendingTrend(data, months, current, goTo),
-    el('h2', '', t('Spending by type')), ...spendingDonut(data.spending, months, current),
-    el('h2', '', t('Payments') + ' · ' + monthName(month)), ...(state.paymentNotice ? [state.paymentNotice] : []), monthPayments(data.payments.filter((p) => p.month === month)));
-  box.replaceChildren(...sections);
+  box.replaceChildren(...warnings, el('div', 'monthBar', heading, monthsPanel), el('div', 'monthLayout',
+    el('div', 'monthSummary', ...summary),
+    el('div', 'monthCategories', el('h2', '', t('Categories')), ...notice, consumption.length ? categoryList(consumption, total) : el('p', 'sub', t('No expenses this month.'))),
+    el('div', 'monthPayments', el('h2', '', t('Payments')), ...(state.paymentNotice ? [state.paymentNotice] : []), monthPayments(data.payments.filter((p) => p.month === month)))));
 }
 
 // The month name opens a calendar: one year at a time, with only the months that have spending.
@@ -246,8 +284,8 @@ async function copyText(text) {
   return copied;
 }
 
-// Copies the amount and opens the chosen bank. The person sends the money there.
-function transferLinks(amount) {
+// Who owes whom, with a round icon per bank: it copies the amount and opens the bank. The person sends the money there.
+function transferLinks(amount, summary) {
   const external = (content, className, href) => {
     const a = el('a', className, content);
     Object.assign(a, { href, target: '_blank', rel: 'noopener noreferrer' });
@@ -257,8 +295,9 @@ function transferLinks(amount) {
   const tip = el('p', 'sub');
   tip.setAttribute('role', 'status');
   const options = BANKS.map((bank) => {
-    const open = external(state.data ? withIcon(bank.name, bank.name) : bank.name, 'check openBank', mobile ? bank.app : bank.site);
-    open.setAttribute('aria-label', t('Transfer with {0}', bank.name));
+    const open = external(state.data && iconSrc(bank.name) ? icon(bank.name) : bank.name, 'openBank', mobile ? bank.app : bank.site);
+    open.title = t('Transfer with {0}', bank.name);
+    open.setAttribute('aria-label', open.title);
     open.onclick = async () => {
       const copied = await copyText(amount.toFixed(2));
       tip.replaceChildren((copied ? t('Amount copied: {0}.', cadMoney(amount, 2)) : t('Could not copy. The amount is {0}.', cadMoney(amount, 2)))
@@ -267,7 +306,7 @@ function transferLinks(amount) {
     };
     return open;
   });
-  return [el('p', 'sub', t('Transfer with')), el('div', 'banks', ...options), tip];
+  return [el('div', 'transfer', el('div', '', el('div', 'name', summary), el('p', 'sub', t('Transfer with'))), el('div', 'banks', ...options)), tip];
 }
 
 // One entry; tapping it opens the edit form.
@@ -434,6 +473,7 @@ function lastTwelve(spending, months, current) {
 }
 
 const LIMIT = 0.7; // share of the income
+const NEAR = 0.8; // share of the limit from which the bar turns orange
 
 // Top of the screen: what was spent, how much of the limit that is, and how much is left. The full bar is the limit; the tick is the average.
 function monthOverview(total, limit, average, inProgress) {
@@ -443,6 +483,7 @@ function monthOverview(total, limit, average, inProgress) {
     const usage = total / limit;
     const howMuch = Math.floor(usage * 100 + 1e-9);
     const over = total > limit;
+    box.classList.add(over ? 'over' : usage >= NEAR ? 'near' : 'within');
     const fill = el('i');
     fill.style.width = Math.min(usage, 1) * 100 + '%';
     const track = el('div', 'track', fill);
@@ -512,7 +553,12 @@ function spendingTrend(data, months, current, goTo) {
   const source = person || { spending: data.spending.filter((g) => !isExtra(g)), income: data.income };
   const box = year ? byYear(source.spending, current, person ? months : null, maximum) : twelveMonths(source, months, current, keepInView, maximum);
   box.id = 'spendingTrend';
-  if (!year) box.append(row(monthName(state.month), cadMoney(sumAmounts(source.spending.filter((g) => g.month === state.month))), 'average'));
+  // The chosen month opens in the Month section.
+  if (!year) {
+    const open = button('', 'tappable openMonth', () => goToSection('month'));
+    open.append(row(monthName(state.month), cadMoney(sumAmounts(source.spending.filter((g) => g.month === state.month)))));
+    box.append(open);
+  }
   return [el('h2', '', t('Spending over time')),
     ...(several ? [el('div', 'scroller', tabsFor('spendingPerson', [['', 'Total'], ...people.map((p) => [p.name, p.name])]))] : []),
     tabsFor('spendingPeriod', MONTH_OR_YEAR), box,

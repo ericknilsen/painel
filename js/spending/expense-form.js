@@ -231,6 +231,7 @@ function notifyExpense(message, onUndo, field = 'expenseNotice') {
 async function showExpense(entry, date, before) {
   state.month = monthOf(date);
   state.openTypes = new Set([entry.Type || 'Other']);
+  if (state.screen === 'spending') goToSection('month');
   state.expenseNotice = null;
   await loadSpending();
   if (!state.spending) return;
