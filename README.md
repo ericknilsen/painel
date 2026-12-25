@@ -99,7 +99,7 @@ flowchart TB
 
 **Household spending**
 
-- Spending of the month by category, compared with the average of the last 12 closed months and with a limit of 70% of income.
+- Spending of the month by category, with a bar showing how much of the limit (70% of income) was used, how much is left, and the average of the last 12 closed months.
 - Settlement between two people: who owes, to whom and how much.
 - Individual expenses, which stay out of the split and count only for the person who paid.
 - Adding, editing and deleting expenses and payments.
