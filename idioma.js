@@ -38,7 +38,7 @@ const INGLES = {
   '{0}, {1} anos': '{0}, age {1}',
   'Por volta de {0}, com {1} anos': 'Around {0}, at age {1}',
   'Por volta de {0}': 'Around {0}',
-  'Meta de {0}: pela regra dos 4%, cobre {1} por mês': 'Target of {0}: by the 4% rule, it covers {1} per month',
+  'Meta de {0}: retirando {1} por ano, cobre {2} por mês': 'Target of {0}: withdrawing {1} a year, it covers {2} per month',
   'Voltar aos valores da planilha': 'Back to the sheet values',
   'Canadá e Brasil': 'Canada and Brazil',
   'Ativos': 'Assets',

@@ -1,6 +1,6 @@
 // Lê a planilha pela API do Google e junta os ativos do Brasil e do Canadá.
 // A escrita aqui é só a quantidade de um ativo, ou o saldo de uma conta, em gravarQuantidade.
-const ABAS = ['Currencies', 'ETFs', 'Ações', 'FIIs', 'Títulos', 'Savings', 'Group Retirement', 'Other', 'Aggregate', 'Invest', 'Net Worth', 'Time Progress', 'Icons'];
+const ABAS = ['Currencies', 'ETFs', 'Ações', 'FIIs', 'Títulos', 'Savings', 'Group Retirement', 'Other', 'Aggregate', 'Invest', 'Net Worth', 'Time Progress', 'Cash Flow', 'Icons'];
 
 async function pedirPlanilha(token, caminho, opcoes = {}, planilha = CONFIG.planilha) {
   const r = await fetch('https://sheets.googleapis.com/v4/spreadsheets/' + planilha + caminho,
@@ -145,6 +145,9 @@ function montarCarteira(abas) {
 
   const projecao = Object.fromEntries(ler('Time Progress', ['Item', 'Value']).map((l) => [l.Item, cartNumero_(l.Value)]));
   const plano = { taxa: projecao['Net Interest Rate'], aporte: projecao['Biweekly Payment'], meta: projecao.Target };
+  // Taxa de retirada: quanto da meta se gasta por ano. Sem a coluna na planilha, vale a regra dos 4%.
+  const retirada = cartNumero_(cartLerAba_(abas['Cash Flow'] || [], 'Cash Flow', ['Withdrawal Rate'], [])[0]?.['Withdrawal Rate']);
+  plano.retirada = retirada > 0 && retirada < 1 ? retirada : 0.04;
 
   // Aba Icons, opcional: um PNG pequeno em base64 por instituição.
   const icones = new Map((abas.Icons ? ler('Icons', ['Institution', 'Icon']) : [])

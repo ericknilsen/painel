@@ -553,7 +553,7 @@ function desenharAposentadoria(total) {
     const { tempo, quando, idade } = previsao(anos, plano.nascimento);
     linhas.push(el('div', 'prazo', tempo), el('p', 'sub', idade !== null ? t('Por volta de {0}, com {1} anos', quando, idade) : t('Por volta de {0}', quando)));
   }
-  linhas.push(el('p', 'sub', t('Meta de {0}: pela regra dos 4%, cobre {1} por mês', valor(plano.meta), valor(plano.meta / 300))));
+  linhas.push(el('p', 'sub', t('Meta de {0}: retirando {1} por ano, cobre {2} por mês', valor(plano.meta), pct(plano.retirada), valor(plano.meta * plano.retirada / 12))));
   if (s.aporte !== undefined || s.taxa !== undefined) {
     linhas.push(botao(t('Voltar aos valores da planilha'), 'acao', () => { estado.simulado = {}; desenharAposentadoria(total); }));
   }
