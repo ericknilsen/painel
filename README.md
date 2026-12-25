@@ -88,7 +88,7 @@ flowchart TB
 
 ## What the dashboard does
 
-**Investments**
+**Investments**, in three sections: Overview, Assets and Planning
 
 - Net worth in CAD, USD or BRL, with progress toward the goal.
 - Allocation by class, type, institution, account, volatility and liquidity, compared with the target of each class.
@@ -97,7 +97,7 @@ flowchart TB
 - Mortgage, net worth trend and asset search.
 - Adding assets and editing quantities and balances.
 
-**Household spending**
+**Household spending**, in two sections: Month and History
 
 - Spending of the month by category, with a bar showing how much of the limit (70% of income) was used, how much is left, and the average of the last 12 closed months.
 - Settlement between two people: who owes, to whom and how much.

@@ -2,38 +2,48 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; connect-src https://sheets.googleapis.com; base-uri 'none'; form-action 'none'">
 <title>My finances</title>
-<script src="js/common/theme.js?v=88"></script>
-<link rel="stylesheet" href="css/style.css?v=88">
+<script src="js/common/theme.js?v=89"></script>
+<link rel="stylesheet" href="css/style.css?v=89">
 </head>
 <body>
 <main>
-  <div class="top">
+  <header class="top appBar">
     <h1 data-t="My finances">My finances</h1>
-    <div>
+    <nav id="screens" aria-label="Screen" data-label="Screen" hidden></nav>
+    <div class="tools">
       <button id="theme" type="button">◐</button>
       <button id="language" type="button">EN</button>
-      <button id="hide" type="button" data-t="Hide">Hide</button>
-      <button id="refresh" type="button" data-t="Refresh">Refresh</button>
+      <button id="hide" type="button"></button>
+      <button id="refresh" type="button"></button>
     </div>
-  </div>
-  <div class="options screens" id="screens" role="group" aria-label="Screen" data-label="Screen" hidden></div>
+  </header>
+  <div class="segments" id="sections" role="group" aria-label="Sections" data-label="Sections" hidden></div>
   <div id="spending"></div>
-  <div class="total investOnly" id="total">…</div>
-  <p class="sub investOnly" id="summary" aria-live="polite" data-t="Loading the sheet">Loading the sheet</p>
-  <div class="investOnly" id="goal"></div>
-  <div class="options investOnly" id="currencies" role="group" aria-label="Currency" data-label="Currency"></div>
+  <div class="hero investOnly">
+    <div class="heroLine">
+      <div class="total" id="total">…</div>
+      <div class="segments small" id="currencies" role="group" aria-label="Currency" data-label="Currency"></div>
+    </div>
+    <p class="sub" id="summary" aria-live="polite" data-t="Loading the sheet">Loading the sheet</p>
+    <div id="goal"></div>
+  </div>
   <div class="investOnly" id="warnings"></div>
   <button class="signIn" id="signIn" type="button" hidden data-t="Sign in with Google">Sign in with Google</button>
   <div class="investOnly" id="content" hidden>
+    <div class="view" data-view="overview">
+      <div class="twoColumns">
+        <div>
     <h2 data-t="Allocation">Allocation</h2>
     <div class="options tabs" id="buckets" role="group" aria-label="Allocation view" data-label="Allocation view"></div>
     <div class="box allocation" id="allocation"></div>
     <div class="box donut" id="donut" hidden></div>
+        </div>
+        <div>
     <section id="invest">
       <h2 data-t="Next investment">Next investment</h2>
       <div class="box allocation">
@@ -44,6 +54,30 @@
         <div id="contributions"></div>
       </div>
     </section>
+    <h2 data-t="Canada and Brazil">Canada and Brazil</h2>
+    <div class="box" id="countries"></div>
+        </div>
+      </div>
+    <details class="drawer" id="trend">
+      <summary><h2 data-t="Net worth over time">Net worth over time</h2></summary>
+      <div class="options periods" id="periods" role="group" aria-label="Period" data-label="Period"></div>
+      <div class="box" id="snapshots"></div>
+    </details>
+    <details class="drawer">
+      <summary><h2 data-t="Additional info">Additional info</h2></summary>
+      <div class="box" id="extras"></div>
+    </details>
+    </div>
+    <div class="view narrow" data-view="assets">
+        <div id="newHoldingNotice"></div>
+    <div class="fields"><input id="search" type="search" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Search asset" data-label="Search asset"></div>
+    <div class="selection" id="selection" tabindex="-1" hidden></div>
+    <div class="options" id="countryFilter" role="group" aria-label="Country" data-label="Country"></div>
+    <div class="scroller"><div class="options" id="views" role="group" aria-label="Group by" data-label="Group by"></div></div>
+    <div class="box" id="list"></div>
+    </div>
+    <div class="view" data-view="plan">
+      <div class="twoColumns">
     <section id="retirement">
       <h2 data-t="Retirement">Retirement</h2>
       <div class="box block">
@@ -61,37 +95,21 @@
       <div class="box block" id="mortgageData"></div>
       <div class="box block" id="mortgageExtras" hidden></div>
     </section>
-    <h2 data-t="Canada and Brazil">Canada and Brazil</h2>
-    <div class="box" id="countries"></div>
-    <div class="top holdings" id="holdings"><h2 data-t="Assets">Assets</h2><button class="action" id="addHolding" type="button" data-t="Add holding">Add holding</button></div>
-    <div id="newHoldingNotice"></div>
-    <div class="fields"><input id="search" type="search" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Search asset" data-label="Search asset"></div>
-    <div class="selection" id="selection" tabindex="-1" hidden></div>
-    <div class="options" id="countryFilter" role="group" aria-label="Country" data-label="Country"></div>
-    <div class="scroller"><div class="options" id="views" role="group" aria-label="Group by" data-label="Group by"></div></div>
-    <div class="box" id="list"></div>
-    <details class="drawer" id="trend">
-      <summary><h2 data-t="Net worth over time">Net worth over time</h2></summary>
-      <div class="options periods" id="periods" role="group" aria-label="Period" data-label="Period"></div>
-      <div class="box" id="snapshots"></div>
-    </details>
-    <details class="drawer">
-      <summary><h2 data-t="Additional info">Additional info</h2></summary>
-      <div class="box" id="extras"></div>
-    </details>
+      </div>
+    </div>
   </div>
 </main>
 <dialog id="dialog"></dialog>
 <div id="tip" aria-hidden="true" hidden></div>
-<script src="js/config.js?v=88"></script>
-<script src="js/common/language.js?v=88"></script>
-<script src="js/common/login.js?v=88"></script>
-<script src="js/investments/portfolio.js?v=88"></script>
-<script src="js/investments/history.js?v=88"></script>
-<script src="js/spending/spending.js?v=88"></script>
-<script src="js/investments/mortgage.js?v=88"></script>
-<script src="js/app.js?v=88"></script>
-<script src="js/investments/new-holding.js?v=88"></script>
-<script src="js/spending/expense-form.js?v=88"></script>
+<script src="js/config.js?v=89"></script>
+<script src="js/common/language.js?v=89"></script>
+<script src="js/common/login.js?v=89"></script>
+<script src="js/investments/portfolio.js?v=89"></script>
+<script src="js/investments/history.js?v=89"></script>
+<script src="js/spending/spending.js?v=89"></script>
+<script src="js/investments/mortgage.js?v=89"></script>
+<script src="js/app.js?v=89"></script>
+<script src="js/investments/new-holding.js?v=89"></script>
+<script src="js/spending/expense-form.js?v=89"></script>
 </body>
 </html>
