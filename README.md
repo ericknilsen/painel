@@ -110,7 +110,7 @@ flowchart TB
 - Each category holds its own expenses. An expense entered in Household spending can be moved to a trip, keeping who paid.
 - A chart comparing the trips, in total or for one person.
 - Trip expenses with a payer count in the settlement, each with its own split.
-- Trips stay out of the Spending screen, but each person's share counts in their average spending and goal for the 12 months after the trip.
+- Trip expenses count in the spending totals, in the month of their own date and in a color of their own on the chart, and in each person's average and goal. The individual items stay on this screen.
 
 There are light and dark themes, English and Portuguese, and a button to hide the amounts.
 
