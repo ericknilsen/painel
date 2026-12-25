@@ -339,8 +339,8 @@ const MES_OU_ANO = [['mes', 'Últimos 12 meses'], ['ano', 'Por ano']];
 // Rosca com os gastos por tipo: a soma do período ou a média dos mesmos meses fechados da linha tracejada. Ao tocar em um tipo, o centro mostra a parte dele.
 function roscaGastos(gastos, meses, atual) {
   const emMedia = estado.periodoTipos === 'media';
-  const janela = estado.periodoTipos === 'tudo' ? meses : ultimosDoze(gastos, meses, atual).lista.map((m) => m.mes)
-    .filter((m) => m >= meses[0] && (!emMedia || (m < atual && meses.includes(m))));
+  const doze = ultimosDoze(gastos, meses, atual);
+  const janela = estado.periodoTipos === 'tudo' ? meses : emMedia ? doze.fechados : doze.lista.map((m) => m.mes).filter((m) => m >= meses[0]);
   const abas = el('div', 'rolar', abasDe('periodoTipos', [['tudo', 'Tudo'], ['doze', 'Últimos 12 meses'], ['media', 'Média por mês']]));
   const grupos = new Map();
   gastos.filter((g) => janela.includes(g.mes) && !ehExtra(g)).forEach((g) => grupos.set(g.tipo, (grupos.get(g.tipo) || 0) + g.valor / (emMedia ? janela.length : 1)));
@@ -420,8 +420,12 @@ function ultimosDoze(gastos, meses, atual) {
   const fim = dataDoMes(meses[meses.length - 1]);
   const lista = Array.from({ length: 12 }, (_, i) => mesDe(new Date(fim.getFullYear(), fim.getMonth() - 11 + i, 1)))
     .map((mes) => ({ mes, valor: somar(gastos.filter((g) => g.mes === mes && !ehExtra(g))) }));
-  const fechados = lista.filter((m) => m.mes < atual && meses.includes(m.mes));
-  return { lista, media: fechados.length ? somar(fechados) / fechados.length : null };
+  // A média usa os 12 últimos meses já fechados, como a aba Cash Flow. O mês em andamento fica de fora.
+  const ultimo = meses.findLast((m) => m < atual);
+  const desde = ultimo && mesDe(new Date(dataDoMes(ultimo).getFullYear(), dataDoMes(ultimo).getMonth() - 11, 1));
+  const fechados = ultimo ? meses.filter((m) => m >= desde && m <= ultimo) : [];
+  const soma = somar(gastos.filter((g) => fechados.includes(g.mes) && !ehExtra(g)));
+  return { lista, fechados, media: fechados.length ? soma / fechados.length : null };
 }
 
 const LIMITE = 0.7; // parte da renda
