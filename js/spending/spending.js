@@ -152,9 +152,7 @@ function renderSpending() {
 
   // The same average as the dashed line in the chart.
   const { average } = lastTwelve(data.spending, months, current);
-  const comparison = average === null ? '' : t(total > average ? '{0} more than the {1} monthly average' : '{0} less than the {1} monthly average', cadMoney(Math.abs(total - average)), cadMoney(average));
-
-  const sections = [...warnings, heading, monthsPanel, el('div', 'total', cadMoney(total)), ...(comparison ? banner(month + ' average', total > average ? 'near' : 'info', comparison) : []), ...limitUsage(total, data.income * LIMIT, month, month === current)];
+  const sections = [...warnings, heading, monthsPanel, monthOverview(total, data.income * LIMIT, average, month === current)];
   const balance = settlement(data.spending, data.payments, data.shares);
   if (balance) {
     const settled = balance.amount < 0.005;
@@ -436,34 +434,34 @@ function lastTwelve(spending, months, current) {
 }
 
 const LIMIT = 0.7; // share of the income
-const NEAR = 0.8; // share of the limit from which the dashboard warns
 
-// Box with an icon: circle with an i (information), triangle (attention) or octagon (danger).
-const NOTICE_ICONS = {
-  info: ['M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z', 'M12 11v5.5', 'M12 7.5v.01'],
-  near: ['M12 3.5L22 20.5H2z', 'M12 10v4.5', 'M12 17.5v.01'],
-  danger: ['M8 2.5h8L21.5 8v8L16 21.5H8L2.5 16V8z', 'M12 7v6', 'M12 16.5v.01'],
-};
-// Dismissed messages, by month, topic and severity: if it gets worse, the new one shows up. Reloading the page brings them all back.
-const dismissed = new Set();
-function banner(topic, type, text) {
-  const key = topic + ' ' + type;
-  if (dismissed.has(key)) return [];
-  const close = button('✕', 'dismiss', () => { dismissed.add(key); box.remove(); });
-  close.setAttribute('aria-label', t('Close') + ': ' + text);
-  const box = el('div', 'notice banner ' + type, strokes(NOTICE_ICONS[type]), el('span', '', text), close);
-  return [box];
-}
-
-// How much of the limit the month used. Becomes an alert near the limit or above it.
-function limitUsage(total, limit, month, inProgress) {
-  const topic = month + ' limit';
-  if (!(limit > 0)) return [];
-  const usage = total / limit;
-  const howMuch = Math.floor(usage * 100 + 1e-9);
-  if (total > limit) return banner(topic, 'danger', t('Heads up: you are {0} over the {1} limit.', cadMoney(total - limit), cadMoney(limit)));
-  if (usage >= NEAR) return banner(topic, 'near', t(inProgress ? 'Careful: you have used {0}% of the {1} limit.' : 'This month reached {0}% of the {1} limit.', howMuch, cadMoney(limit)));
-  return banner(topic, 'info', t('{0}% of the {1} limit', howMuch, cadMoney(limit)));
+// Top of the screen: what was spent, how much of the limit that is, and how much is left. The full bar is the limit; the tick is the average.
+function monthOverview(total, limit, average, inProgress) {
+  const box = el('div', 'box block overview');
+  const amount = el('div', 'total', cadMoney(total));
+  if (limit > 0) {
+    const usage = total / limit;
+    const howMuch = Math.floor(usage * 100 + 1e-9);
+    const over = total > limit;
+    const fill = el('i');
+    fill.style.width = Math.min(usage, 1) * 100 + '%';
+    const track = el('div', 'track', fill);
+    if (average !== null && average < limit) {
+      const tick = el('span', 'target');
+      tick.style.left = average / limit * 100 + '%';
+      track.append(tick);
+    }
+    track.setAttribute('role', 'img');
+    track.setAttribute('aria-label', t('{0}% of the {1} limit', howMuch, cadMoney(limit)));
+    const left = over ? t('{0} over the limit', cadMoney(total - limit)) : t(inProgress ? '{0} left' : '{0} below the limit', cadMoney(limit - total));
+    box.append(el('div', 'row headline', amount, el('div', '', el('div', 'usage', howMuch + '%'), el('div', 'sub', t('of the limit')))),
+      track, row(el('span', 'name' + (over ? ' down' : ''), left), t('Limit {0}', cadMoney(limit))));
+  } else box.append(amount);
+  if (average !== null) {
+    const label = el('span', '', ...(limit > 0 && average < limit ? [el('i', 'tick')] : []), t('Monthly average {0}', cadMoney(average)));
+    box.append(row(label, t(total > average ? '{0} more' : '{0} less', cadMoney(Math.abs(total - average))), 'sub'));
+  }
+  return box;
 }
 
 // One column per month; tapping it moves the screen to that month.
