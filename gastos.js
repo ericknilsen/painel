@@ -1,6 +1,26 @@
 // Aba Gastos: lê a planilha CONFIG.gastos, dividida entre duas pessoas, sempre em CAD. Quem grava é lancar.js.
 const TIPOS_GASTO = { House: ['Casa', 'House', 1], Groceries: ['Mercado', 'Groceries', 2], Car: ['Carro', 'Car', 3], Utilities: ['Contas', 'Utilities', 4], Other: ['Outros', 'Other', 5] };
 const nomeGasto = (tipo) => (Object.hasOwn(TIPOS_GASTO, tipo) ? TIPOS_GASTO[tipo][Idioma.atual === 'en' ? 1 : 0] : tipo);
+// Cada categoria tem um ícone na sua cor; as que não estão na lista usam a etiqueta.
+const ICONES_GASTO = {
+  House: ['M3 11.5L12 4l9 7.5', 'M5.5 9.5V20h13V9.5', 'M10 20v-5.5h4V20'],
+  Groceries: ['M2.5 4h2.6l2.4 11h10.3l2.2-8H6', 'M9 19.5v.01', 'M16.5 19.5v.01'],
+  Car: ['M3.5 17v-4.5L6 6.5h12l2.5 6V17z', 'M3.5 12.5h17', 'M6.5 17v2.5', 'M17.5 17v2.5'],
+  Utilities: ['M13 2.5L5 13.5h6l-1 8 8-11h-6z'],
+  Other: ['M3.5 3.5h8l9 9-8 8-9-9z', 'M8 8v.01'],
+};
+const corGasto = (tipo) => 'c' + (Object.hasOwn(TIPOS_GASTO, tipo) ? TIPOS_GASTO[tipo][2] : 0);
+function svg(tag, attrs) {
+  const e = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  return e;
+}
+function tracos(caminhos, classe = '') {
+  const e = svg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true', class: classe });
+  e.append(...caminhos.map((d) => svg('path', { d })));
+  return e;
+}
+const iconeGasto = (tipo) => tracos(ICONES_GASTO[Object.hasOwn(ICONES_GASTO, tipo) ? tipo : 'Other'], 'iconeGasto ' + corGasto(tipo));
 // O pagamento extra abate a dívida da casa: é dinheiro guardado, não consumo.
 const ehExtra = (g) => /^mortgage extra$/i.test(g.item);
 const grana = (v, casas = 0) => (estado.oculto ? '••••' : dinheiro(v, 'CAD', casas));
@@ -252,7 +272,7 @@ function categorias(gastos, total) {
   gastos.forEach((g) => grupos.set(g.tipo, [...(grupos.get(g.tipo) || []), g]));
   return el('div', 'caixa', ...[...grupos].map(([tipo, lista]) => [tipo, lista, somar(lista)]).sort((a, b) => b[2] - a[2]).map(([tipo, lista, v]) => {
     const aberto = estado.tiposAbertos.has(tipo);
-    const i = el('i', 'cor c' + (TIPOS_GASTO[tipo]?.[2] ?? 0));
+    const i = el('i', 'cor ' + corGasto(tipo));
     i.style.width = Math.max(0, Math.min(1, parte(v, total))) * 100 + '%';
     const cab = botao('', 'cab', () => {
       if (!estado.tiposAbertos.delete(tipo)) estado.tiposAbertos.add(tipo);
@@ -261,7 +281,7 @@ function categorias(gastos, total) {
     });
     cab.dataset.tipo = tipo;
     cab.setAttribute('aria-expanded', aberto);
-    cab.append(linha(nomeGasto(tipo), grana(v), 'nome'), el('div', 'trilho', i),
+    cab.append(linha(el('span', 'comIcone', iconeGasto(tipo), el('span', '', nomeGasto(tipo))), grana(v), 'nome'), el('div', 'trilho', i),
       linha(t(lista.length === 1 ? '{0} lançamento' : '{0} lançamentos', lista.length), pct(parte(v, total)), 'sub'));
     const itens = aberto ? [el('div', 'itens', ...[...lista].sort((a, b) => b.data - a.data || b.valor - a.valor).map((g) => tocavel(g,
       linha(g.item || nomeGasto(tipo), grana(g.valor, 2)),
@@ -286,13 +306,15 @@ function abasDe(campo, pares) {
 }
 const MES_OU_ANO = [['mes', 'Últimos 12 meses'], ['ano', 'Por ano']];
 
-// Rosca com os gastos somados por tipo. Ao tocar em um tipo, o centro mostra a parte dele.
+// Rosca com os gastos por tipo: a soma do período ou a média dos mesmos meses fechados da linha tracejada. Ao tocar em um tipo, o centro mostra a parte dele.
 function roscaGastos(gastos, meses, atual) {
-  const janela = estado.periodoTipos === 'tudo' ? meses : ultimosDoze(gastos, meses, atual).lista.map((m) => m.mes).filter((m) => m >= meses[0]);
-  const abas = abasDe('periodoTipos', [['tudo', 'Todo o período'], ['doze', 'Últimos 12 meses']]);
+  const emMedia = estado.periodoTipos === 'media';
+  const janela = estado.periodoTipos === 'tudo' ? meses : ultimosDoze(gastos, meses, atual).lista.map((m) => m.mes)
+    .filter((m) => m >= meses[0] && (!emMedia || (m < atual && meses.includes(m))));
+  const abas = el('div', 'rolar', abasDe('periodoTipos', [['tudo', 'Tudo'], ['doze', 'Últimos 12 meses'], ['media', 'Média por mês']]));
   const grupos = new Map();
-  gastos.filter((g) => janela.includes(g.mes) && !ehExtra(g)).forEach((g) => grupos.set(g.tipo, (grupos.get(g.tipo) || 0) + g.valor));
-  const partes = [...grupos].map(([tipo, valor]) => ({ tipo, valor, cor: 'c' + (TIPOS_GASTO[tipo]?.[2] ?? 0) })).filter((p) => p.valor > 0).sort((a, b) => b.valor - a.valor);
+  gastos.filter((g) => janela.includes(g.mes) && !ehExtra(g)).forEach((g) => grupos.set(g.tipo, (grupos.get(g.tipo) || 0) + g.valor / (emMedia ? janela.length : 1)));
+  const partes = [...grupos].map(([tipo, valor]) => ({ tipo, valor, cor: corGasto(tipo) })).filter((p) => p.valor > 0).sort((a, b) => b.valor - a.valor);
   const total = partes.reduce((s, p) => s + p.valor, 0);
   if (!total) return [abas, el('p', 'sub', t('Nenhum gasto neste período.'))];
   const aberta = partes.find((p) => p.tipo === estado.tipoRosca);
@@ -300,11 +322,6 @@ function roscaGastos(gastos, meses, atual) {
     estado.tipoRosca = p === aberta ? null : p.tipo;
     desenharGastos();
     document.querySelector('#gastos [data-parte="' + CSS.escape(p.tipo) + '"]')?.focus({ preventScroll: true });
-  };
-  const svg = (tag, attrs) => {
-    const e = document.createElementNS('http://www.w3.org/2000/svg', tag);
-    for (const k in attrs) e.setAttribute(k, attrs[k]);
-    return e;
   };
   const desenho = svg('svg', { viewBox: '0 0 180 180', 'aria-hidden': 'true' });
   let inicio = 0;
@@ -317,16 +334,16 @@ function roscaGastos(gastos, meses, atual) {
     desenho.append(arco);
     inicio += tam;
   });
-  const centro = el('div', 'centro', el('div', 'nome', aberta ? pct(parte(aberta.valor, total)) : grana(total)), el('div', 'sub', aberta ? nomeGasto(aberta.tipo) : t('Total')));
+  const centro = el('div', 'centro', el('div', 'nome', aberta ? pct(parte(aberta.valor, total)) : grana(total)), el('div', 'sub', aberta ? nomeGasto(aberta.tipo) : t(emMedia ? 'por mês' : 'Total')));
   const lista = el('div', '', ...partes.map((p) => {
     const b = botao('', 'parte', () => abrir(p));
-    b.append(el('span', 'ponto ' + p.cor), el('span', '', nomeGasto(p.tipo)), el('span', '', grana(p.valor)), el('span', 'nome', pct(parte(p.valor, total))));
+    b.append(iconeGasto(p.tipo), el('span', '', nomeGasto(p.tipo)), el('span', '', grana(p.valor)), el('span', 'nome', pct(parte(p.valor, total))));
     b.dataset.parte = p.tipo;
     b.setAttribute('aria-pressed', p === aberta);
     return b;
   }));
   const curto = (m) => nomeDoMes(m, { month: 'short', year: 'numeric' });
-  return [abas, el('div', 'caixa rosca', el('div', 'anel', desenho, centro), lista),
+  return [abas, el('div', 'caixa rosca comMarcas', el('div', 'anel', desenho, centro), lista),
     el('p', 'sub', janela.length > 1 ? t('De {0} a {1}', curto(janela[0]), curto(janela[janela.length - 1])) : curto(janela[0]))];
 }
 
@@ -392,16 +409,9 @@ localStorage.removeItem('fechadas'); // versões anteriores guardavam no aparelh
 function recado(assunto, tipo, texto) {
   const chave = assunto + ' ' + tipo;
   if (fechadas.has(chave)) return [];
-  const svg = (tag, attrs) => {
-    const e = document.createElementNS('http://www.w3.org/2000/svg', tag);
-    for (const k in attrs) e.setAttribute(k, attrs[k]);
-    return e;
-  };
-  const icone = svg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' });
-  icone.append(...DESENHOS[tipo].map((d) => svg('path', { d })));
   const fechar = botao('✕', 'fecharRecado', () => { fechadas.add(chave); caixa.remove(); });
   fechar.setAttribute('aria-label', t('Fechar') + ': ' + texto);
-  const caixa = el('div', 'aviso recado ' + tipo, icone, el('span', '', texto), fechar);
+  const caixa = el('div', 'aviso recado ' + tipo, tracos(DESENHOS[tipo]), el('span', '', texto), fechar);
   return [caixa];
 }
 
@@ -435,9 +445,23 @@ function dozeMeses({ gastos, renda }, meses, atual, irPara, maximo = 0) {
     ...linhas.map((l) => linha(el('span', '', el('i', 'amostra ' + l.cor), l.rotulo), grana(l.valor), 'media')));
 }
 
-// O mesmo gráfico para cada pessoa que pagou. A escala é igual em todos, para comparar um com o outro.
-function porPessoa({ gastos, partes }, meses, atual, irPara) {
+// Quanto saiu do bolso de cada um: o que gastou, mais o que mandou ao outro, menos o que recebeu.
+// Os pagamentos também cobrem a parte de cada um no pagamento extra da casa, que não é gasto: essa parte sai da conta.
+// A soma dos dois continua igual ao total de gastos.
+function comPagamentos({ gastos, pagos, partes }) {
   const consumo = gastos.filter((g) => !ehExtra(g));
+  if (partes.length !== 2) return consumo;
+  const nomes = partes.map((p) => p.nome);
+  const ajuste = (pessoa, mes, valor) => ({ pessoa, mes, valor, item: '' });
+  return [...consumo,
+    ...pagos.filter((p) => nomes.includes(p.pessoa)).flatMap((p) => nomes.map((n) => ajuste(n, p.mes, n === p.pessoa ? p.valor : -p.valor))),
+    ...gastos.filter((g) => ehExtra(g) && nomes.includes(g.pessoa)).flatMap((g) => partes.map((p) => ajuste(p.nome, g.mes, (p.nome === g.pessoa ? g.valor : 0) - g.valor * p.parte)))];
+}
+
+// O mesmo gráfico para cada pessoa. A escala é igual em todos, para comparar um com o outro.
+function porPessoa(dados, meses, atual, irPara) {
+  const { partes } = dados;
+  const consumo = comPagamentos(dados);
   const pessoas = [...new Set([...partes.map((p) => p.nome), ...consumo.map((g) => g.pessoa)])]
     .map((nome) => ({ nome, gastos: consumo.filter((g) => g.pessoa === nome) })).filter((p) => p.nome && p.gastos.length);
   if (pessoas.length < 2) return [];
@@ -445,7 +469,8 @@ function porPessoa({ gastos, partes }, meses, atual, irPara) {
   const { lista } = ultimosDoze(consumo, meses, atual);
   const fatias = ano ? [...new Set(meses.map((m) => m.slice(0, 4)))] : lista.map((m) => m.mes);
   const maximo = Math.max(...pessoas.flatMap((p) => fatias.map((f) => somar(p.gastos.filter((g) => g.mes.startsWith(f))))));
-  return [el('h2', '', t('Gastos por pessoa')), abasDe('periodoPessoas', MES_OU_ANO), ...pessoas.map((p) => {
+  return [el('h2', '', t('Gastos por pessoa')), abasDe('periodoPessoas', MES_OU_ANO),
+    ...(partes.length === 2 ? [el('p', 'sub notaPessoas', t('Já com os pagamentos entre vocês.'))] : []), ...pessoas.map((p) => {
     // Ao trocar o mês, o que está acima muda de altura: a tela acompanha o gráfico tocado.
     const manter = (m) => {
       const antes = caixa.getBoundingClientRect().top;

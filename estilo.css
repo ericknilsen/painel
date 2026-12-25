@@ -252,6 +252,7 @@ main:not([data-tela=gastos]) #gastos, main[data-tela=gastos] .soInvestir { displ
 .recado { --tom: var(--azul); display: flex; align-items: center; gap: 10px; border-color: var(--tom); }
 .recado + .recado { margin-top: 8px; }
 .fecharRecado { flex: none; width: 44px; height: 44px; margin: -12px -12px -12px auto; color: var(--ink-2); font-size: 14px; }
+.iconeGasto { flex: none; width: 22px; height: 22px; fill: none; stroke: var(--cor, var(--ink-2)); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .recado svg { flex: none; width: 20px; height: 20px; fill: none; stroke: var(--tom); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .perto { --tom: #d28e05; }
 .perigoso { --tom: var(--alert); }
@@ -263,3 +264,4 @@ main:not([data-tela=gastos]) #gastos, main[data-tela=gastos] .soInvestir { displ
 .linhasHipoteca .linha { padding: 4px 0; }
 .dividaGravada { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; }
 .editarDivida { margin-top: 12px; }
+.notaPessoas { margin-bottom: 8px; }
