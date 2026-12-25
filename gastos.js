@@ -130,7 +130,8 @@ function desenharGastos() {
       ...(certo ? [] : transferir(conta.valor))));
   }
   secoes.push(el('div', 'topo ativos', el('h2', '', t('Categorias')), adicionar), ...aviso, categorias(consumo, total), el('h2', '', t('Evolução dos gastos')), abasDoGrafico(),
-    estado.periodoGastos === 'ano' ? porAno(dados.gastos, atual) : dozeMeses(dados, meses, atual, irPara));
+    estado.periodoGastos === 'ano' ? porAno(dados.gastos, atual) : dozeMeses(dados, meses, atual, irPara),
+    el('h2', '', t('Gastos por tipo')), ...roscaGastos(dados.gastos, meses, atual));
   caixa.replaceChildren(...secoes);
 }
 
@@ -274,6 +275,58 @@ function abasDoGrafico() {
     b.setAttribute('aria-pressed', estado.periodoGastos === k);
     return b;
   }));
+}
+
+// Rosca com os gastos somados por tipo. Ao tocar em um tipo, o centro mostra a parte dele.
+function roscaGastos(gastos, meses, atual) {
+  const redesenhar = (foco) => {
+    desenharGastos();
+    document.querySelector('#gastos ' + foco)?.focus({ preventScroll: true });
+  };
+  const janela = estado.periodoTipos === 'tudo' ? meses : ultimosDoze(gastos, meses, atual).lista.map((m) => m.mes).filter((m) => m >= meses[0]);
+  const abas = el('div', 'opcoes periodos', ...[['tudo', 'Todo o período'], ['doze', 'Últimos 12 meses']].map(([k, rotulo]) => {
+    const b = botao(t(rotulo), '', () => { estado.periodoTipos = k; redesenhar('[data-periodo=' + k + ']'); });
+    b.dataset.periodo = k;
+    b.setAttribute('aria-pressed', estado.periodoTipos === k);
+    return b;
+  }));
+  const grupos = new Map();
+  gastos.filter((g) => janela.includes(g.mes) && !ehExtra(g)).forEach((g) => grupos.set(g.tipo, (grupos.get(g.tipo) || 0) + g.valor));
+  const partes = [...grupos].map(([tipo, valor]) => ({ tipo, valor, cor: 'c' + (TIPOS_GASTO[tipo]?.[2] ?? 0) })).filter((p) => p.valor > 0).sort((a, b) => b.valor - a.valor);
+  const total = partes.reduce((s, p) => s + p.valor, 0);
+  if (!total) return [abas, el('p', 'sub', t('Nenhum gasto neste período.'))];
+  const aberta = partes.find((p) => p.tipo === estado.tipoRosca);
+  const abrir = (p) => {
+    estado.tipoRosca = p === aberta ? null : p.tipo;
+    redesenhar('[data-parte="' + CSS.escape(p.tipo) + '"]');
+  };
+  const svg = (tag, attrs) => {
+    const e = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    return e;
+  };
+  const desenho = svg('svg', { viewBox: '0 0 180 180', 'aria-hidden': 'true' });
+  let inicio = 0;
+  partes.forEach((p) => {
+    const tam = parte(p.valor, total) * 100;
+    const arco = svg('circle', { cx: 90, cy: 90, r: 74, pathLength: 100, class: p.cor + (aberta && p !== aberta ? ' apagado' : ''),
+      'stroke-dasharray': Math.max(0.3, tam - 0.5) + ' 100', 'stroke-dashoffset': -inicio, transform: 'rotate(-90 90 90)' });
+    arco.dataset.dica = nomeGasto(p.tipo) + '\n' + grana(p.valor) + ' · ' + pct(parte(p.valor, total));
+    arco.onclick = () => abrir(p);
+    desenho.append(arco);
+    inicio += tam;
+  });
+  const centro = el('div', 'centro', el('div', 'nome', aberta ? pct(parte(aberta.valor, total)) : grana(total)), el('div', 'sub', aberta ? nomeGasto(aberta.tipo) : t('Total')));
+  const lista = el('div', '', ...partes.map((p) => {
+    const b = botao('', 'parte', () => abrir(p));
+    b.append(el('span', 'ponto ' + p.cor), el('span', '', nomeGasto(p.tipo)), el('span', '', grana(p.valor)), el('span', 'nome', pct(parte(p.valor, total))));
+    b.dataset.parte = p.tipo;
+    b.setAttribute('aria-pressed', p === aberta);
+    return b;
+  }));
+  const curto = (m) => nomeDoMes(m, { month: 'short', year: 'numeric' });
+  return [abas, el('div', 'caixa rosca', el('div', 'anel', desenho, centro), lista),
+    el('p', 'sub', janela.length > 1 ? t('De {0} a {1}', curto(janela[0]), curto(janela[janela.length - 1])) : curto(janela[0]))];
 }
 
 function haste(valor, maior) {
