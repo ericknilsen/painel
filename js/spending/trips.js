@@ -1,6 +1,6 @@
 // Trips screen: reads and edits the CONFIG.trips spreadsheet, always in CAD. The Trips tab has one row per trip and the Items tab one row
 // per expense, with the same columns as the Expenses tab, so an expense can move from Spending to a trip. expense-form.js does the writing.
-// Trips stay out of the Spending screen, except for the settlement: items with a payer count in it.
+// On the Spending screen, trips only count in the totals, in the month of each expense, and in the settlement, when the item has a payer.
 // Each person's share reaches their average and goal through the Trips tab of the spending spreadsheet, which repeats the split below:
 // a new type or another split has to change there too.
 // Name in English, in Portuguese, color, and whether it is split in half; the others follow the household split.
@@ -23,6 +23,7 @@ const tripIcon = (type) => strokes(TRIP_ICONS[type], 'expenseIcon c' + TRIP_TYPE
 const tripMonth = (trip, options = { month: 'long', year: 'numeric' }) => monthName(trip.month, options);
 const sameName = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
 const tripItems = () => (state.trips?.trips || []).flatMap((v) => v.items);
+const tripSpending = () => tripItems().map((i) => ({ type: TRIPS, item: '', amount: i.amount, person: i.person, individual: i.individual, date: i.date || i.trip.date, month: i.month, source: i, trip: i.trip }));
 const shortDay = (date) => date.toLocaleDateString(Language.local(), { day: 'numeric', month: 'short' });
 
 async function readTrips(token) {
@@ -50,7 +51,8 @@ function buildTrips(tripRows, itemRows, aggregate, averages) {
     const amount = cellNumber(l.Value);
     if (!trip || amount === null) { lost++; return; }
     const type = cellText(l.Type);
-    trip.items.push({ type: Object.hasOwn(TRIP_TYPES, type) ? type : 'Other', item: cellText(l.Item), amount, person: cellText(l.Person), date: dateFromSheet(l.Date),
+    const date = dateFromSheet(l.Date);
+    trip.items.push({ trip, month: monthOf(date || trip.date), type: Object.hasOwn(TRIP_TYPES, type) ? type : 'Other', item: cellText(l.Item), amount, person: cellText(l.Person), date,
       individual: /^yes$/i.test(cellText(l.Individual)), row: l._row, raw: rawOf(l, ITEM_COLUMNS) });
   });
   if (lost) warnings.push(['Trip expenses with no trip or value, left out: {0}', lost]);
@@ -107,6 +109,14 @@ function renderTrips() {
   const trip = currentTrip();
   state.trip = trip.name;
   box.replaceChildren(...top, ...(state.section.trips === 'compare' ? compareTrips(data) : tripDetails(data, trip)));
+}
+
+// Opens the Trips screen on this trip.
+function showTrip(trip) {
+  state.trip = trip.name;
+  state.tripType = null;
+  state.section.trips = 'trip';
+  $('screens').children[2].click();
 }
 
 // The chosen trip; at first, the next one, or the last if there is none ahead.

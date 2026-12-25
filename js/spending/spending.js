@@ -1,6 +1,8 @@
 // Spending screen: reads the CONFIG.spending spreadsheet, shared by two people, always in CAD. expense-form.js does the writing.
 const EXPENSE_TYPES = { House: ['House', 'Casa', 1], Groceries: ['Groceries', 'Mercado', 2], Car: ['Car', 'Carro', 3], Utilities: ['Utilities', 'Contas', 4], Other: ['Other', 'Outros', 5] };
-const expenseTypeName = (type) => (Object.hasOwn(EXPENSE_TYPES, type) ? EXPENSE_TYPES[type][Language.current === 'pt' ? 1 : 0] : type);
+// Trips come in as one more category of the totals; their items are only on the Trips screen.
+const TRIPS = '(trips)';
+const expenseTypeName = (type) => (type === TRIPS ? t('Trips') : Object.hasOwn(EXPENSE_TYPES, type) ? EXPENSE_TYPES[type][Language.current === 'pt' ? 1 : 0] : type);
 // Each category has an icon in its own color; the ones not listed use the tag.
 const EXPENSE_ICONS = {
   House: ['M3 11.5L12 4l9 7.5', 'M5.5 9.5V20h13V9.5', 'M10 20v-5.5h4V20'],
@@ -9,7 +11,7 @@ const EXPENSE_ICONS = {
   Utilities: ['M13 2.5L5 13.5h6l-1 8 8-11h-6z'],
   Other: ['M3.5 3.5h8l9 9-8 8-9-9z', 'M8 8v.01'],
 };
-const expenseColor = (type) => 'c' + (Object.hasOwn(EXPENSE_TYPES, type) ? EXPENSE_TYPES[type][2] : 0);
+const expenseColor = (type) => 'c' + (type === TRIPS ? 6 : Object.hasOwn(EXPENSE_TYPES, type) ? EXPENSE_TYPES[type][2] : 0);
 function svg(tag, attrs) {
   const e = document.createElementNS('http://www.w3.org/2000/svg', tag);
   for (const k in attrs) e.setAttribute(k, attrs[k]);
@@ -20,7 +22,7 @@ function strokes(paths, className = '') {
   e.append(...paths.map((d) => svg('path', { d })));
   return e;
 }
-const expenseIcon = (type) => strokes(EXPENSE_ICONS[Object.hasOwn(EXPENSE_ICONS, type) ? type : 'Other'], 'expenseIcon ' + expenseColor(type));
+const expenseIcon = (type) => (type === TRIPS ? strokes(NAV_ICONS.trips, 'expenseIcon ' + expenseColor(type)) : strokes(EXPENSE_ICONS[Object.hasOwn(EXPENSE_ICONS, type) ? type : 'Other'], 'expenseIcon ' + expenseColor(type)));
 // The extra payment reduces the house debt: it is money saved, not consumption.
 const isExtra = (g) => /^mortgage extra$/i.test(g.item);
 const cadMoney = (v, casas = 0) => (state.concealed ? '••••' : money(v, 'CAD', casas));
@@ -202,21 +204,23 @@ function renderSpending() {
   const { spending: data, spendingError: error } = state;
   if (error) return box.replaceChildren(el('p', 'notice', t('Could not read the sheet') + '. ' + t(...error)));
   if (!data) return box.replaceChildren(el('p', 'sub', t('Loading the sheet')));
-  const warnings = data.warnings.map((a) => el('p', 'notice', t(...a)));
-  const months = [...new Set(data.spending.map((g) => g.month))].sort();
+  const warnings = [...data.warnings, ...(state.tripsError ? [['Trips are left out of the amounts: could not read that sheet.']] : [])].map((a) => el('p', 'notice', t(...a)));
+  const today = new Date();
+  const current = monthOf(today);
+  // Trip expenses count in the month of their own date; the ones still ahead wait for their month.
+  const all = [...data.spending, ...tripSpending().filter((g) => g.month <= current)];
+  const months = [...new Set(all.map((g) => g.month))].sort();
   const addButton = button(t('Add expense'), 'action', () => openExpense());
   const notice = state.expenseNotice ? [state.expenseNotice] : [];
   if (!months.length) return box.replaceChildren(...warnings, ...notice, el('p', 'sub', t('No spending in the sheet.')), addButton);
 
-  const today = new Date();
-  const current = monthOf(today);
   // A month with only payments can be opened too, but it does not count in the spending averages.
   const withPayments = [...new Set([...months, ...data.payments.map((p) => p.month)])].sort();
   if (!withPayments.includes(state.month)) state.month = withPayments.includes(current) ? current : withPayments[withPayments.length - 1];
   const { month } = state;
   const k = withPayments.indexOf(month);
   const goTo = (m) => { state.month = m; state.expenseNotice = state.paymentNotice = null; state.openTypes.clear(); renderSpending(); animateCharts('.monthLayout'); };
-  const ofMonth = data.spending.filter((g) => g.month === month);
+  const ofMonth = all.filter((g) => g.month === month);
   const consumption = ofMonth.filter((g) => !isExtra(g));
   const total = sumAmounts(consumption);
 
@@ -230,12 +234,12 @@ function renderSpending() {
   const heading = el('div', 'month', arrow('‹', 'Previous month', withPayments[k - 1]), monthLabel, arrow('›', 'Next month', withPayments[k + 1]));
 
   // The same average as the dashed line in the chart.
-  const { average } = lastTwelve(data.spending, months, current);
+  const { average } = lastTwelve(all, months, current);
   const navAdd = document.querySelector('.navAdd');
   if (navAdd && state.screen === 'spending') navAdd.disabled = false;
   if (state.section.spending === 'history') {
-    return box.replaceChildren(...warnings, el('div', 'twoColumns', el('div', '', ...spendingTrend(data, months, current, goTo)),
-      el('div', '', el('h2', '', t('Spending by type')), ...spendingDonut(data.spending, months, current))));
+    return box.replaceChildren(...warnings, el('div', 'twoColumns', el('div', '', ...spendingTrend({ ...data, spending: all }, months, current, goTo)),
+      el('div', '', el('h2', '', t('Spending by type')), ...spendingDonut(all, months, current))));
   }
   const summary = [monthOverview(total, data.income * LIMIT, average, month === current)];
   const balance = settlement(data.spending, data.payments, data.shares, tripItems());
@@ -243,7 +247,7 @@ function renderSpending() {
     const settled = balance.amount < 0.005;
     summary.push(el('div', 'box block balance',
       ...(settled ? [el('div', 'name', t('All settled'))] : transferLinks(balance.amount, t('{0} owes {2} {1}', balance.debtor, cadMoney(balance.amount, 2), balance.creditor))), ...(state.settlementNotice ? [state.settlementNotice] : []),
-      ...(state.tripsError ? [el('p', 'sub', t('Trips are left out of this amount: could not read that sheet.'))] : tripItems().some((i) => i.person && !i.individual) ? [el('p', 'sub', t('Includes trips.'))] : []),
+      ...(tripItems().some((i) => i.person && !i.individual) ? [el('p', 'sub', t('Includes trips.'))] : []),
       button(t('Record payment'), 'action soft', () => openPayment(balance))));
   }
   box.replaceChildren(...warnings, el('div', 'monthBar', heading, monthsPanel), el('div', 'monthLayout',
@@ -395,13 +399,14 @@ function categoryList(spending, total) {
     const isOpen = state.openTypes.has(type);
     const i = el('i', 'color ' + expenseColor(type));
     i.style.width = Math.max(0, Math.min(1, share(v, total))) * 100 + '%';
-    const header = button('', 'header', () => {
+    const header = button('', type === TRIPS ? 'header tappable' : 'header', () => {
+      if (type === TRIPS) return showTrip(list[0].trip);
       if (!state.openTypes.delete(type)) state.openTypes.add(type);
       renderSpending();
       document.querySelector('#spending [data-type="' + CSS.escape(type) + '"]')?.focus({ preventScroll: true });
     });
     header.dataset.type = type;
-    header.setAttribute('aria-expanded', isOpen);
+    if (type !== TRIPS) header.setAttribute('aria-expanded', isOpen);
     header.append(row(el('span', 'withIcon', expenseIcon(type), el('span', '', expenseTypeName(type))), cadMoney(v), 'name'), el('div', 'track', i),
       row(t(list.length === 1 ? '{0} entry' : '{0} entries', list.length), pct(share(v, total)), 'sub'));
     const items = isOpen ? [el('div', 'items', ...[...list].sort((a, b) => b.date - a.date || b.amount - a.amount).map((g) => tappable(g,
@@ -477,11 +482,19 @@ function donutParts(shares, selected, open, nameOf, iconOf, caption) {
   return [el('div', 'ring', drawing, center), list];
 }
 
-function stem(amount, largest) {
-  const i = el('i');
-  i.style.height = Math.max(0, amount / largest) * 100 + '%';
-  return el('span', 'stem', i);
+// Column of a chart; the part spent on trips goes on top, in the color of trips.
+function stem(amount, largest, trips = 0) {
+  const part = (v, className) => {
+    const i = el('i', className);
+    i.style.height = Math.max(0, v / largest) * 100 + '%';
+    return i;
+  };
+  return el('span', 'stem', ...(trips > 0 ? [part(trips, 'onTrips')] : []), part(amount - trips, ''));
 }
+const sumTrips = (list) => sumAmounts(list.filter((g) => g.type === TRIPS));
+const chartTip = (label, m) => label + '\n' + cadMoney(m.amount) + (m.trips > 0 ? '\n' + t('Trips') + ': ' + cadMoney(m.trips) : '');
+// Legend of the trips part, only when there is one.
+const tripsLegend = (list) => (list.some((m) => m.trips > 0) ? [row(el('span', '', el('i', 'swatch tripsSwatch'), t('Trips in the period')), cadMoney(list.reduce((s, m) => s + m.trips, 0)), 'average')] : []);
 
 // Columns with the scale on the left, starting at zero, and the reference lines on top.
 function columnChart(className, columns, maximum, lines = []) {
@@ -505,21 +518,25 @@ function byYear(spending, current, all = null, maximum = 0) {
     const ofYear = spending.filter((g) => g.month.startsWith(year) && !isExtra(g));
     const closed = ofYear.filter((g) => g.month < current);
     const months = all ? all.filter((m) => m.startsWith(year) && m < current).length : new Set(closed.map((g) => g.month)).size;
-    return { year, amount: sumAmounts(ofYear), average: months ? sumAmounts(closed) / months : null };
+    return { year, amount: sumAmounts(ofYear), trips: sumTrips(ofYear), average: months ? sumAmounts(closed) / months : null };
   });
   const columns = columnChart('years', (top) => list.map((a) => {
-    const c = el('div', 'column', stem(a.amount, top), el('span', 'sub', a.year), el('span', 'yearAmount', cadMoney(a.amount)));
+    const c = el('div', 'column', stem(a.amount, top, a.trips), el('span', 'sub', a.year), el('span', 'yearAmount', cadMoney(a.amount)));
     if (a.year === state.month.slice(0, 4)) c.classList.add('current');
+    c.dataset.tip = chartTip(a.year, a);
     return c;
   }), Math.max(maximum, ...list.map((a) => a.amount)));
-  return el('div', 'box block', columns, ...list.filter((a) => a.average !== null).map((a) => row(t('Monthly average in {0}', a.year), cadMoney(a.average), 'average')));
+  return el('div', 'box block', columns, ...tripsLegend(list), ...list.filter((a) => a.average !== null).map((a) => row(t('Monthly average in {0}', a.year), cadMoney(a.average), 'average')));
 }
 
 // The 12 months up to the last one in the sheet. The average uses only the closed ones.
 function lastTwelve(spending, months, current) {
   const end = monthToDate(months[months.length - 1]);
   const list = Array.from({ length: 12 }, (_, i) => monthOf(new Date(end.getFullYear(), end.getMonth() - 11 + i, 1)))
-    .map((month) => ({ month, amount: sumAmounts(spending.filter((g) => g.month === month && !isExtra(g))) }));
+    .map((month) => {
+      const ofMonth = spending.filter((g) => g.month === month && !isExtra(g));
+      return { month, amount: sumAmounts(ofMonth), trips: sumTrips(ofMonth) };
+    });
   // The average uses the last 12 closed months, like the Cash Flow tab. The month in progress is left out.
   const latest = months.findLast((m) => m < current);
   const since = latest && monthOf(new Date(monthToDate(latest).getFullYear(), monthToDate(latest).getMonth() - 11, 1));
@@ -569,14 +586,14 @@ function twelveMonths({ spending, income }, months, current, goTo, maximum = 0) 
   if (average !== null) lines.push({ color: 'monthAverage', amount: average, label: t('Monthly average') });
   const columns = columnChart('', (top) => list.map((m) => {
     const b = button('', 'column', () => goTo(m.month));
-    b.append(stem(m.amount, top), el('span', 'sub', monthName(m.month, { month: 'narrow' })));
+    b.append(stem(m.amount, top, m.trips), el('span', 'sub', monthName(m.month, { month: 'narrow' })));
     b.setAttribute('aria-pressed', m.month === state.month);
-    b.setAttribute('aria-label', monthName(m.month) + ': ' + cadMoney(m.amount));
-    b.dataset.tip = monthName(m.month) + '\n' + cadMoney(m.amount);
+    b.dataset.tip = chartTip(monthName(m.month), m);
+    b.setAttribute('aria-label', b.dataset.tip.replace(/\n/g, ', '));
     b.disabled = !months.includes(m.month);
     return b;
   }), Math.max(maximum, ...list.map((m) => m.amount), ...lines.map((l) => l.amount)), lines);
-  return el('div', 'box block', columns,
+  return el('div', 'box block', columns, ...tripsLegend(list),
     ...lines.map((l) => row(el('span', '', el('i', 'swatch ' + l.color), l.label), cadMoney(l.amount), 'average')));
 }
 
@@ -585,7 +602,7 @@ function twelveMonths({ spending, income }, months, current, goTo, maximum = 0) 
 // Without a split between two people, who paid is what counts.
 function splitSpending({ spending, shares }) {
   const consumption = spending.filter((g) => !isExtra(g));
-  return shares.length === 2 ? consumption.flatMap((g) => g.individual ? [g] : shares.map((p) => ({ ...g, person: p.name, amount: g.amount * p.share }))) : consumption;
+  return shares.length === 2 ? consumption.flatMap((g) => g.individual ? [g] : shares.map((p) => ({ ...g, person: p.name, amount: g.type === TRIPS ? itemShare(g.source, p, shares) : g.amount * p.share }))) : consumption;
 }
 
 // Spending over time: everyone's or one person's. People share the same scale, so they can be compared.
@@ -612,11 +629,12 @@ function spendingTrend(data, months, current, goTo) {
   // The chosen month opens in the Month section.
   if (!year) {
     const open = button('', 'tappable openMonth', () => goToSection('month'));
-    open.append(row(monthName(state.month), cadMoney(sumAmounts(source.spending.filter((g) => g.month === state.month)))));
+    const ofMonth = source.spending.filter((g) => g.month === state.month);
+    open.append(row(monthName(state.month), cadMoney(sumAmounts(ofMonth))), ...(sumTrips(ofMonth) > 0 ? [el('div', 'sub', t('{0} on trips', cadMoney(sumTrips(ofMonth))))] : []));
     box.append(open);
   }
   return [el('h2', '', t('Spending over time')),
     ...(several ? [el('div', 'scroller', tabsFor('spendingPerson', [['', 'Total'], ...people.map((p) => [p.name, p.name])]))] : []),
     tabsFor('spendingPeriod', MONTH_OR_YEAR), box,
-    ...(person && data.shares.length === 2 ? [el('p', 'sub', t(person.spending.some((g) => g.individual) ? '{0}% of shared spending, plus individual expenses' : '{0}% of total spending', fmt(data.shares.find((p) => p.name === person.name).share * 100, 0)))] : [])];
+    ...(person && data.shares.length === 2 ? [el('p', 'sub', t(person.spending.some((g) => g.type === TRIPS) ? '{0}% of shared spending, plus individual expenses and their part of the trips' : person.spending.some((g) => g.individual) ? '{0}% of shared spending, plus individual expenses' : '{0}% of total spending', fmt(data.shares.find((p) => p.name === person.name).share * 100, 0)))] : [])];
 }
