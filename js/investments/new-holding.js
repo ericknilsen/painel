@@ -238,6 +238,7 @@ async function showNewHolding(name, saved) {
   const ready = () => state.data.items.some((i) => i.name === name && i.source && i.source.row === saved.row && i.cad);
   await load();
   for (let i = 0; i < 3 && !ready(); i++) { await wait(1500); await load(); }
+  goToSection('assets');
   $('search').value = name;
   $('search').oninput();
   const text = el('span', 'sub', t('{0} was added to the sheet.', name));
@@ -259,4 +260,3 @@ async function showNewHolding(name, saved) {
   $('newHoldingNotice').scrollIntoView({ block: 'nearest' });
 }
 
-$('addHolding').onclick = openNewHolding;

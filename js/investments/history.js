@@ -103,7 +103,7 @@ function lineChart(points, name, shortLabel) {
     if (text) e.textContent = text;
     return e;
   };
-  const width = Math.max(240, $('list').clientWidth - 32);
+  const width = Math.max(240, $('snapshots').clientWidth - 32);
   const [height, top, bottom] = [200, 12, 26];
   const left = state.concealed ? 12 : 58;
   const right = 16;
