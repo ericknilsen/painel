@@ -72,12 +72,12 @@ flowchart TB
 ### Abrir o painel
 
 ```mermaid
+%%{init: {"sequence": {"mirrorActors": false}}}%%
 sequenceDiagram
   actor U as Pessoa
   participant P as Painel no navegador
   participant G as Login do Google
-  participant S as Google Sheets API
-  participant W as Planilhas
+  participant S as Planilhas, pela API
 
   U->>P: Abre o endereço
   P->>G: Pede acesso às planilhas
@@ -89,9 +89,7 @@ sequenceDiagram
     S-->>P: Nomes das abas, ou acesso negado
   end
   P->>S: Pede os dados das abas
-  S->>W: Lê os valores já calculados
-  W-->>S: Quantidades, preços, câmbio e metas
-  S-->>P: Dados em JSON
+  S-->>P: Quantidades, preços, câmbio e metas
   P->>P: Converte para CAD, soma e desenha
   P-->>U: Mostra o painel
 ```
@@ -99,7 +97,7 @@ sequenceDiagram
 ### Alterar um valor
 
 ```mermaid
-flowchart LR
+flowchart TB
   A["Pessoa muda<br>um valor"] --> B["Painel relê<br>a linha"]
   B --> C{"Continua igual<br>ao que estava<br>na tela?"}
   C -->|sim| E["Grava na<br>planilha"]
@@ -111,7 +109,7 @@ flowchart LR
 ### Guardar o mês
 
 ```mermaid
-flowchart LR
+flowchart TB
   A["Apps Script roda<br>de madrugada"] --> B{"O mês que acabou<br>já foi guardado?"}
   B -->|sim| Z["Não faz nada"]
   B -->|não| C["Lê a planilha de<br>investimentos"]
