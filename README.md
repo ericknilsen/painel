@@ -101,6 +101,7 @@ flowchart TB
 
 - Spending of the month by category, compared with the average of the last 12 closed months and with a limit of 70% of income.
 - Settlement between two people: who owes, to whom and how much.
+- Individual expenses, which stay out of the split and count only for the person who paid.
 - Adding, editing and deleting expenses and payments.
 
 There are light and dark themes, English and Portuguese, and a button to hide the amounts.
@@ -138,7 +139,7 @@ An Apps Script attached to the history spreadsheet runs every night. At the star
 | Goal | Expected yearly spending ÷ withdrawal rate, calculated in the spreadsheet |
 | Retirement | Compound interest with 26 contributions a year, until the invested amount reaches the goal |
 | Next investment | Split among the classes below target, in the proportion calculated in the `Invest` tab |
-| Settlement | What each person spent, minus their share, plus what they paid the other, minus what they received |
+| Settlement | What each person spent on shared expenses, minus their share, plus what they paid the other, minus what they received |
 
 Extra mortgage payments count in the settlement, but not in the spending average or limit: they pay down debt, they are not consumption.
 
