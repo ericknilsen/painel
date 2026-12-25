@@ -126,7 +126,7 @@ function openExpense(expense, template) {
         : !type.value ? t('Choose the category.')
           : !entry.Person ? t('Choose the person.')
             : !date.value ? t('Choose the date.') : '';
-    individualHint.textContent = t(individual.checked ? 'Counts only for {0}, outside the {1} split.' : 'Split {1} between the two of you.', person.value, splitRatio(shares));
+    individualHint.textContent = t(individual.checked ? '100% for {0}, outside the {1} split.' : 'Check it if this is only for {0}: it stays out of the {1} split.', person.value, splitRatio(shares));
     const same = expense && columnsFor('Expenses').every((c) => entry[c] === expense.raw[c]);
     const duplicate = !missing && !same && spending.some((g) => g !== expense && g.amount === parseMoney(amount.value)
       && g.item.toLowerCase() === entry.Item.toLowerCase() && toDateInput(g.date) === date.value);
