@@ -59,11 +59,13 @@ function montarGastos(abas) {
   const preenchida = (l) => cartTexto_(l.Item) || cartTexto_(l.Value);
   const gastos = ler('Expenses', ['Type', 'Item', 'Value', 'Person', 'Date']).filter(preenchida).flatMap(comData);
   const pagos = ler('Paid', ['Person', 'Item', 'Value', 'Date']).filter(preenchida).flatMap(comData);
-  const renda = ler('Income', ['Person', 'Value']).reduce((s, l) => s + (cartNumero_(l.Value) || 0), 0);
+  const rendas = new Map(); // de cada pessoa
+  ler('Income', ['Person', 'Value']).forEach((l) => rendas.set(cartTexto_(l.Person), (rendas.get(cartTexto_(l.Person)) || 0) + (cartNumero_(l.Value) || 0)));
+  const renda = [...rendas.values()].reduce((s, v) => s + v, 0);
   const partes = ler('Aggregate', ['Person', 'Proportion']).map((l) => ({ nome: cartTexto_(l.Person), parte: cartNumero_(l.Proportion) }))
     .filter((l) => l.nome && l.parte !== null);
   if (fora) avisos.push(['Lançamentos sem valor ou sem data, fora da conta: {0}', fora]);
-  return { gastos, pagos, renda, partes, avisos };
+  return { gastos, pagos, renda, rendas, partes, avisos };
 }
 
 // Mesma conta da aba Aggregate: o que cada um gastou e pagou ao outro, contra a parte que lhe cabe.
@@ -149,10 +151,8 @@ function desenharGastos() {
       el('div', 'nome', certo ? t('Tudo certo') : t('{0} deve {1} a {2}', conta.deve, grana(conta.valor, 2), conta.recebe)),
       ...(certo ? [] : transferir(conta.valor))));
   }
-  secoes.push(el('div', 'topo ativos', el('h2', '', t('Categorias')), adicionar), ...aviso, categorias(consumo, total), el('h2', '', t('Evolução dos gastos')), abasDe('periodoGastos', MES_OU_ANO),
-    estado.periodoGastos === 'ano' ? porAno(dados.gastos, atual) : dozeMeses(dados, meses, atual, irPara),
-    el('h2', '', t('Gastos por tipo')), ...roscaGastos(dados.gastos, meses, atual),
-    ...porPessoa(dados, meses, atual, irPara));
+  secoes.push(el('div', 'topo ativos', el('h2', '', t('Categorias')), adicionar), ...aviso, categorias(consumo, total), ...evolucaoGastos(dados, meses, atual, irPara),
+    el('h2', '', t('Gastos por tipo')), ...roscaGastos(dados.gastos, meses, atual));
   caixa.replaceChildren(...secoes);
 }
 
@@ -458,31 +458,30 @@ function comPagamentos({ gastos, pagos, partes }) {
     ...gastos.filter((g) => ehExtra(g) && nomes.includes(g.pessoa)).flatMap((g) => partes.map((p) => ajuste(p.nome, g.mes, (p.nome === g.pessoa ? g.valor : 0) - g.valor * p.parte)))];
 }
 
-// O mesmo gráfico para cada pessoa. A escala é igual em todos, para comparar um com o outro.
-function porPessoa(dados, meses, atual, irPara) {
-  const { partes } = dados;
+// Evolução dos gastos: de todos ou de uma pessoa só. As pessoas usam a mesma escala, para comparar uma com a outra.
+function evolucaoGastos(dados, meses, atual, irPara) {
   const consumo = comPagamentos(dados);
-  const pessoas = [...new Set([...partes.map((p) => p.nome), ...consumo.map((g) => g.pessoa)])]
-    .map((nome) => ({ nome, gastos: consumo.filter((g) => g.pessoa === nome) })).filter((p) => p.nome && p.gastos.length);
-  if (pessoas.length < 2) return [];
-  const ano = estado.periodoPessoas === 'ano';
+  const pessoas = [...new Set([...dados.partes.map((p) => p.nome), ...consumo.map((g) => g.pessoa)])]
+    .map((nome) => ({ nome, gastos: consumo.filter((g) => g.pessoa === nome), renda: dados.rendas.get(nome) || 0 })).filter((p) => p.nome && p.gastos.length);
+  const varias = pessoas.length > 1;
+  const pessoa = varias && pessoas.find((p) => p.nome === estado.pessoaGastos);
+  if (!pessoa) estado.pessoaGastos = '';
+  const ano = estado.periodoGastos === 'ano';
   const { lista } = ultimosDoze(consumo, meses, atual);
   const fatias = ano ? [...new Set(meses.map((m) => m.slice(0, 4)))] : lista.map((m) => m.mes);
-  const maximo = Math.max(...pessoas.flatMap((p) => fatias.map((f) => somar(p.gastos.filter((g) => g.mes.startsWith(f))))));
-  return [el('h2', '', t('Gastos por pessoa')), abasDe('periodoPessoas', MES_OU_ANO),
-    ...(partes.length === 2 ? [el('p', 'sub notaPessoas', t('Já com os pagamentos entre vocês.'))] : []), ...pessoas.map((p) => {
-    // Ao trocar o mês, o que está acima muda de altura: a tela acompanha o gráfico tocado.
-    const manter = (m) => {
-      const antes = caixa.getBoundingClientRect().top;
-      irPara(m);
-      const nova = document.querySelector('#gastos [data-pessoa="' + CSS.escape(p.nome) + '"]');
-      scrollBy(0, nova.getBoundingClientRect().top - antes);
-    };
-    const caixa = ano ? porAno(p.gastos, atual, meses, maximo) : dozeMeses({ gastos: p.gastos, renda: 0 }, meses, atual, manter, maximo);
-    caixa.classList.add('dePessoa');
-    caixa.dataset.pessoa = p.nome;
-    caixa.prepend(el('h3', 'nome', p.nome));
-    if (!ano) caixa.append(linha(nomeDoMes(estado.mes), grana(somar(p.gastos.filter((g) => g.mes === estado.mes))), 'media'));
-    return caixa;
-  })];
+  const maximo = pessoa ? Math.max(...pessoas.flatMap((p) => [ano ? 0 : p.renda * LIMITE, ...fatias.map((f) => somar(p.gastos.filter((g) => g.mes.startsWith(f))))])) : 0;
+  // Ao trocar o mês, o que está acima muda de altura: a tela acompanha o gráfico tocado.
+  const manter = (m) => {
+    const antes = caixa.getBoundingClientRect().top;
+    irPara(m);
+    scrollBy(0, $('evolucaoGastos').getBoundingClientRect().top - antes);
+  };
+  const de = pessoa || { gastos: consumo, renda: dados.renda };
+  const caixa = ano ? porAno(de.gastos, atual, pessoa ? meses : null, maximo) : dozeMeses(de, meses, atual, manter, maximo);
+  caixa.id = 'evolucaoGastos';
+  if (!ano) caixa.append(linha(nomeDoMes(estado.mes), grana(somar(de.gastos.filter((g) => g.mes === estado.mes))), 'media'));
+  return [el('h2', '', t('Evolução dos gastos')),
+    ...(varias ? [el('div', 'rolar', abasDe('pessoaGastos', [['', 'Total'], ...pessoas.map((p) => [p.nome, p.nome])]))] : []),
+    abasDe('periodoGastos', MES_OU_ANO), caixa,
+    ...(pessoa && dados.partes.length === 2 ? [el('p', 'sub', t('Já com os pagamentos entre vocês.'))] : [])];
 }

@@ -103,7 +103,6 @@ const INGLES = {
   'Total pago, com a entrada': 'Total paid, with down payment',
   'Não consegui ler a hipoteca': 'Could not read the mortgage',
   'A aba {0} está vazia.': 'The {0} tab is empty.',
-  'Gastos por pessoa': 'Spending by person',
   'Já com os pagamentos entre vocês.': 'Includes the payments between you.',
   'por mês': 'per month',
   'De {0} a {1}': '{0} to {1}',

@@ -256,12 +256,9 @@ main:not([data-tela=gastos]) #gastos, main[data-tela=gastos] .soInvestir { displ
 .recado svg { flex: none; width: 20px; height: 20px; fill: none; stroke: var(--tom); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .perto { --tom: #d28e05; }
 .perigoso { --tom: var(--alert); }
-.dePessoa + .dePessoa { margin-top: 12px; }
-.dePessoa h3 { margin: 0 0 8px; font-size: 16px; }
 .divida { margin-bottom: 10px; font-size: 24px; font-weight: 650; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
 #dadosHipoteca .trilho + .sub { margin-top: 8px; }
 .linhasHipoteca { margin-top: 12px; }
 .linhasHipoteca .linha { padding: 4px 0; }
 .dividaGravada { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; }
 .editarDivida { margin-top: 12px; }
-.notaPessoas { margin-bottom: 8px; }
