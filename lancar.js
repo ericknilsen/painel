@@ -58,8 +58,9 @@ function lerDinheiro(texto) {
   return n > 0 && Number(n.toFixed(2)) === n ? n : null;
 }
 
-// Sem `gasto`, inclui um novo, já no nome da primeira pessoa da aba Aggregate.
-function abrirGasto(gasto) {
+// Sem `gasto`, inclui um novo, já no nome da primeira pessoa da aba Aggregate. `modelo` é um novo já preenchido, com a descrição fixa.
+function abrirGasto(gasto, modelo) {
+  const inicial = gasto || modelo;
   const { gastos, partes } = estado.gastos;
   const campo = (rotulo, controle, largo) => el('label', 'campo sub' + (largo ? ' largo' : ''), el('span', '', t(rotulo)), controle);
   const escolha = (opcoes) => el('select', '', ...opcoes.map(([v, rotulo]) => new Option(rotulo, v)));
@@ -78,18 +79,19 @@ function abrirGasto(gasto) {
   const sugestoes = el('datalist', '', ...[...vezes].filter(([nome, n]) => nome && n > 1).sort((a, b) => b[1] - a[1]).map(([nome]) => new Option('', nome)));
   sugestoes.id = 'itensGasto';
   const tipo = escolha([['', t('Escolha')], ...comAtual([...Object.keys(TIPOS_GASTO), ...gastos.map((g) => g.tipo)]).map((k) => [k, nomeGasto(k)])]);
-  const pessoa = escolha(comAtual(partes.map((p) => p.nome), gasto?.pessoa).map((p) => [p, p]));
+  const pessoa = escolha(comAtual(partes.map((p) => p.nome), inicial?.pessoa).map((p) => [p, p]));
   const data = el('input');
   data.type = 'date';
-  data.value = paraCampoData(gasto?.data || new Date());
-  if (gasto) {
-    valor.value = fmt(gasto.valor, 2);
-    item.value = gasto.item;
-    tipo.value = gasto.tipo;
-    pessoa.value = gasto.pessoa;
+  data.value = paraCampoData(inicial?.data || new Date());
+  if (inicial) {
+    if (inicial.valor) valor.value = fmt(inicial.valor, 2);
+    item.value = inicial.item;
+    tipo.value = inicial.tipo;
+    if (inicial.pessoa) pessoa.value = inicial.pessoa;
   }
+  item.readOnly = Boolean(modelo);
 
-  const titulo = t(gasto ? 'Alterar gasto' : 'Adicionar gasto');
+  const titulo = t(gasto ? 'Alterar gasto' : modelo ? 'Registrar pagamento extra' : 'Adicionar gasto');
   const aviso = el('p', 'sub');
   aviso.setAttribute('role', 'status');
   const salvar = el('button', 'entrar', gasto ? t('Salvar') : titulo);
@@ -205,6 +207,7 @@ function avisarGasto(mensagem, aoDesfazer) {
   });
   estado.avisoGasto = el('div', 'gravado', texto, ...(aoDesfazer ? [desfazer] : []));
   desenharGastos();
+  desenharExtras();
 }
 
 // Abre o mês e a categoria do gasto gravado.

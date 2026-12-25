@@ -22,6 +22,48 @@ async function buscarHipoteca(token) {
     estado.erroHipoteca = e.partes || [e.message];
   }
   desenharHipoteca();
+  if (estado.gastos) return;
+  // Os pagamentos extras ficam junto dos gastos. Sem eles, a seção só não mostra essa parte.
+  const gastos = await lerGastos(token).catch(() => null);
+  estado.gastos ||= gastos;
+  desenharExtras();
+}
+
+// O pagamento extra é um lançamento da aba Expenses: entra no Acerto, mas não nos gastos.
+function desenharExtras() {
+  const caixa = $('extrasHipoteca');
+  caixa.hidden = !estado.gastos || !estado.dados; // os valores dependem do câmbio, lido com os investimentos
+  if (caixa.hidden) return;
+  const extras = estado.gastos.gastos.filter(ehExtra).sort((a, b) => b.data - a.data || b.linha - a.linha);
+  const [ultimo] = extras;
+  const registrar = botao(t('Registrar pagamento extra'), 'acao', () => {
+    estado.avisoGasto = null;
+    abrirGasto(null, { tipo: 'House', item: ultimo?.item || 'Mortgage Extra', valor: ultimo?.valor, pessoa: ultimo?.pessoa, data: proximoExtra(ultimo) });
+  });
+  // Na aba Gastos, o aviso com o Desfazer aparece lá.
+  const aviso = estado.avisoGasto && estado.tela === 'investimentos' ? [estado.avisoGasto] : [];
+  if (!ultimo) return caixa.replaceChildren(el('div', 'nome', t('Pagamentos extras')), el('p', 'sub', t('Nenhum pagamento extra na planilha.')), ...aviso, registrar);
+  const ver = botao(t(estado.extrasAbertos ? 'Esconder a lista' : 'Ver mês a mês'), 'acao', () => {
+    estado.extrasAbertos = !estado.extrasAbertos;
+    desenharExtras();
+    caixa.querySelector('[aria-expanded]').focus({ preventScroll: true });
+  });
+  ver.setAttribute('aria-expanded', Boolean(estado.extrasAbertos));
+  const dia = (g) => g.data.toLocaleDateString(Idioma.local(), { day: 'numeric', month: 'short', year: 'numeric' });
+  caixa.replaceChildren(linha(t('Pagamentos extras'), valor(somar(extras)), 'nome'),
+    el('p', 'sub', t(extras.length === 1 ? '{0} pagamento, em {1}' : '{0} pagamentos, o último em {1}', extras.length, dia(ultimo))),
+    ...aviso, el('div', 'linha', registrar, ver),
+    ...(estado.extrasAbertos ? [el('div', 'itens', ...extras.map((g) => tocavel(g, linha(dia(g), valor(g.valor)), el('div', 'sub', g.pessoa))))] : []));
+}
+
+// Um mês depois do último, no mesmo dia; hoje, se ainda não houver nenhum ou se já passou mais de um mês.
+function proximoExtra(ultimo) {
+  const hoje = new Date();
+  if (!ultimo) return hoje;
+  const { data } = ultimo;
+  const fim = new Date(data.getFullYear(), data.getMonth() + 2, 0).getDate();
+  const proximo = new Date(data.getFullYear(), data.getMonth() + 1, Math.min(data.getDate(), fim));
+  return mesDe(proximo) < mesDe(hoje) ? hoje : proximo;
 }
 
 async function gravarDivida(para) {
@@ -104,6 +146,7 @@ function edicaoDivida(h) {
 function desenharHipoteca() {
   const { hipoteca: h, erroHipoteca: erro } = estado;
   $('hipoteca').hidden = !h && !erro;
+  desenharExtras();
   if (!h || erro) return $('dadosHipoteca').replaceChildren(...(erro ? [el('p', 'sub', t('Não consegui ler a hipoteca') + '. ' + t(...erro))] : []));
   const i = el('i', 'cor c1');
   const fracao = h.compra > 0 && h.pago !== null ? h.pago / h.compra : null;

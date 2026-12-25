@@ -262,3 +262,6 @@ main:not([data-tela=gastos]) #gastos, main[data-tela=gastos] .soInvestir { displ
 .linhasHipoteca .linha { padding: 4px 0; }
 .dividaGravada { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; }
 .editarDivida { margin-top: 12px; }
+#extrasHipoteca { margin-top: 12px; border-top: 0; }
+#extrasHipoteca .itens { padding-left: 0; padding-right: 0; }
+#extrasHipoteca .acao { text-align: left; }

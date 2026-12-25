@@ -84,6 +84,7 @@ function mostrarTela() {
   $('telas').replaceChildren(...[['investimentos', 'Investimentos'], ['gastos', 'Gastos']].map(([k, rotulo]) => {
     const b = botao(t(rotulo), '', () => {
       estado.tela = k;
+      estado.avisoGasto = null;
       sessionStorage.setItem('tela', k);
       mostrarTela();
       if (k === 'gastos' && !estado.gastos) carregarGastos();
@@ -92,7 +93,7 @@ function mostrarTela() {
     return b;
   }));
   if (estado.tela === 'gastos') desenharGastos();
-  else if (estado.dados) { mostrarAba(); desenharEvolucao(); } // medidas que dependem de a tela estar visível
+  else if (estado.dados) { mostrarAba(); desenharEvolucao(); desenharExtras(); } // medidas que dependem de a tela estar visível
 }
 
 async function carregarGastos(token = Login.token()) {
@@ -107,6 +108,7 @@ async function carregarGastos(token = Login.token()) {
     estado.erroGastos = e.partes || [e.message];
   }
   desenharGastos();
+  desenharExtras();
 }
 
 function desenharGastos() {
