@@ -7,7 +7,7 @@ const VOLATILITY_COLOR = { Low: 1, Medium: 4, High: 8 }; // blue, yellow and red
 // Fixed order: each type always has the same color (c1 to c8) in the donut.
 const ASSET_TYPES = ['Equity ETFs', 'Cash ETFs', 'Accounts and savings', 'Bond ETFs', 'Brazilian fixed income',
   'Retirement plan', 'Brazilian equities', 'Gold, silver and crypto'];
-const state = { bucket: 'assetClass', share: null, investAmount: '1000', contribution: null, option: null, selection: null, simulated: {}, search: '', data: null, view: 'type', country: 'All', currency: 'CAD', expanded: new Set(), concealed: false, editing: null, saved: null,
+const state = { section: { investments: 'overview', spending: 'month' }, bucket: 'assetClass', share: null, investAmount: '1000', contribution: null, option: null, selection: null, simulated: {}, search: '', data: null, view: 'type', country: 'All', currency: 'CAD', expanded: new Set(), concealed: false, editing: null, saved: null,
   login: null, error: null, snapshot: null, history: null, historyError: null, period: 'month',
   screen: sessionStorage.getItem('screen') === 'spending' ? 'spending' : 'investments', spending: null, spendingError: null, month: null, spendingPeriod: 'month', typePeriod: 'tudo', spendingPerson: '', donutType: null, mortgage: null, mortgageError: null, editingDebt: false, savedDebt: null, extrasOpen: false, expenseNotice: null, settlementNotice: null, paymentNotice: null, openTypes: new Set(), openPayers: new Set() };
 const $ = (id) => document.getElementById(id);
@@ -218,7 +218,6 @@ function findAssets(text) {
   return groupBy(state.data.items.filter((i) => simplify(i.name).includes(b)), 'name').sort((x, y) => order(x) - order(y));
 }
 
-const scrollToId = (id) => $(id).scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 const inSelection = (i) => state.selection.every(([key, name]) => i[key] === name);
 
 // Shows in the list only the assets of one allocation item, for example a class at an institution. `selection` is a list of [column, value].
@@ -229,8 +228,8 @@ function showHoldings(selection) {
   const groups = groupBy(state.data.items.filter(inSelection), 'name');
   state.expanded = new Set(groups.length === 1 ? [groups[0].name] : []);
   renderList();
+  goToSection('assets');
   $('selection').focus({ preventScroll: true });
-  scrollToId('holdings');
 }
 
 function renderSelection(items) {
@@ -589,7 +588,7 @@ function render() {
   $('total').textContent = amount(total);
   // The summary at the top leads to the Retirement section, when it exists.
   const summary = [...(objective ? progress(total, objective) : []), ...retirementSummary(total)];
-  const shortcut = button('', 'shortcut', () => scrollToId('retirement'));
+  const shortcut = button('', 'shortcut', () => goToSection('plan'));
   shortcut.append(...summary);
   $('goal').replaceChildren(...(summary.length && state.data.plan ? [shortcut] : summary));
   $('summary').textContent = ''; // only for loading, sign-in and errors
@@ -662,7 +661,7 @@ function showError(messageParts) {
 function askSignIn(message) {
   state.login = message;
   document.querySelector('main').dataset.screen = 'investments'; // the sign-in takes the place of the investments
-  $('screens').hidden = true;
+  $('screens').hidden = $('sections').hidden = true;
   $('total').textContent = '';
   $('goal').replaceChildren();
   $('summary').textContent = t(message);
@@ -672,11 +671,24 @@ function askSignIn(message) {
   $('signIn').hidden = false;
 }
 
+// Header buttons: only the icon is visible, the name shows on hover and to screen readers.
+const TOOL_ICONS = {
+  Hide: ['M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z', 'M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6z'],
+  Show: ['M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z', 'M4 4l16 16'],
+  Refresh: ['M20 12a8 8 0 1 1-2.4-5.7', 'M20 3.5v4.5h-4.5'],
+};
+function setTool(id, name) {
+  $(id).replaceChildren(strokes(TOOL_ICONS[name] || TOOL_ICONS.Refresh));
+  $(id).title = t(name);
+  $(id).setAttribute('aria-label', t(name));
+}
+
 async function load() {
   const token = Login.token();
   if (!token) return Login.signedInBefore() ? Login.signIn(true) : askSignIn('Sign in to see your finances.');
   $('refresh').disabled = true;
-  $('refresh').textContent = t('Reading…');
+  setTool('refresh', 'Reading…');
+  $('refresh').classList.add('reading');
   showScreen();
   // Spending is only read when its screen is open; otherwise, the next time it opens.
   const spending = state.screen === 'spending' ? loadSpending(token) : state.spending = null;
@@ -687,6 +699,7 @@ async function load() {
     state.login = state.error = null;
     state.snapshot = snapshotOf(state.data);
     render();
+    if (state.screen === 'investments') document.querySelector('.navAdd').disabled = false;
     if (state.screen === 'spending' && state.spending) renderSpending(); // now with the bank icons
     fetchHistory(token);
     fetchMortgage(token);
@@ -697,7 +710,8 @@ async function load() {
     showError(e.messageParts || [e.message]);
   } finally {
     $('refresh').disabled = false;
-    $('refresh').textContent = t('Refresh');
+    setTool('refresh', 'Refresh');
+    $('refresh').classList.remove('reading');
   }
 }
 
@@ -706,12 +720,16 @@ document.addEventListener('click', showTip);
 document.addEventListener('scroll', () => { $('tip').hidden = true; }, { passive: true });
 document.documentElement.addEventListener('pointerleave', () => { $('tip').hidden = true; });
 
+setTool('hide', 'Hide');
+setTool('refresh', 'Refresh');
+$('trend').addEventListener('toggle', () => { if (state.data) renderTrend(); });
 $('refresh').onclick = load;
 $('theme').onclick = Theme.toggle;
 $('language').onclick = () => {
   Language.toggle();
   Language.apply();
-  $('hide').textContent = t(state.concealed ? 'Show' : 'Hide');
+  setTool('refresh', 'Refresh');
+  setTool('hide', state.concealed ? 'Show' : 'Hide');
   if (!$('screens').hidden) showScreen();
   if (state.data) render();
   if (state.login) askSignIn(state.login);
@@ -736,7 +754,7 @@ addEventListener('resize', () => { updateMenuEdges(); if (state.data) renderTren
 $('signIn').onclick = () => Login.signIn(false);
 $('hide').onclick = () => {
   state.concealed = !state.concealed;
-  $('hide').textContent = t(state.concealed ? 'Show' : 'Hide');
+  setTool('hide', state.concealed ? 'Show' : 'Hide');
   if (state.data) render();
   if (state.screen === 'spending') renderSpending();
 };
