@@ -75,13 +75,14 @@ function buildSpending(tabs) {
 }
 
 // Same calculation as the Aggregate tab: what each one spent and paid to the other, against their share.
-// Individual expenses are left out.
+// Individual expenses are left out. Trip items with a payer count too, each with its own split.
 // Returns who owes, to whom and how much; null if the split is not between two people.
-function settlement(spending, payments, shares) {
+function settlement(spending, payments, shares, items = []) {
   if (shares.length !== 2) return null;
   const sumOf = (list, name) => sumAmounts(list.filter((g) => g.person === name && !g.individual));
   const [a, b] = shares.map((p) => p.name);
-  const net = sumOf(spending, a) - (sumOf(spending, a) + sumOf(spending, b)) * shares[0].share + sumOf(payments, a) - sumOf(payments, b);
+  const net = sumOf(spending, a) - (sumOf(spending, a) + sumOf(spending, b)) * shares[0].share + sumOf(payments, a) - sumOf(payments, b)
+    + items.filter((i) => i.person && !i.individual).reduce((s, i) => s + (i.person === a ? i.amount : 0) - itemShare(i, shares[0], shares), 0);
   return net < 0 ? { debtor: a, creditor: b, amount: -net } : { debtor: b, creditor: a, amount: net };
 }
 
@@ -163,7 +164,7 @@ function showScreen() {
   });
   // The main action of the screen, always within reach of the thumb.
   const [label, open, ready] = { investments: ['Add holding', () => openNewHolding(), state.data], spending: ['Add expense', () => openExpense(), state.spending],
-    trips: ['Add trip', () => openTrip(), state.trips] }[screen];
+    trips: state.section.trips === 'trip' && state.trips?.trips.length !== 0 ? ['Add expense', () => openItem(), state.trips] : ['Add trip', () => openTrip(), state.trips] }[screen];
   const add = button('', 'navAdd', open);
   add.append(strokes(NAV_ICONS.add), el('span', '', t(label)));
   add.disabled = !ready;
@@ -184,7 +185,8 @@ async function loadSpending(token = Login.token()) {
   const first = !state.spending;
   if (first) renderSpending();
   try {
-    state.spending = await readSpending(token);
+    // The settlement needs the trips as well.
+    [state.spending] = await Promise.all([readSpending(token), fetchTrips(token)]);
   } catch (e) {
     if (e.status === 401) { Login.forget(); return askSignIn('Your access has expired. Sign in again.'); }
     state.spending = null;
@@ -236,11 +238,12 @@ function renderSpending() {
       el('div', '', el('h2', '', t('Spending by type')), ...spendingDonut(data.spending, months, current))));
   }
   const summary = [monthOverview(total, data.income * LIMIT, average, month === current)];
-  const balance = settlement(data.spending, data.payments, data.shares);
+  const balance = settlement(data.spending, data.payments, data.shares, tripItems());
   if (balance) {
     const settled = balance.amount < 0.005;
     summary.push(el('div', 'box block balance',
       ...(settled ? [el('div', 'name', t('All settled'))] : transferLinks(balance.amount, t('{0} owes {2} {1}', balance.debtor, cadMoney(balance.amount, 2), balance.creditor))), ...(state.settlementNotice ? [state.settlementNotice] : []),
+      ...(state.tripsError ? [el('p', 'sub', t('Trips are left out of this amount: could not read that sheet.'))] : tripItems().some((i) => i.person && !i.individual) ? [el('p', 'sub', t('Includes trips.'))] : []),
       button(t('Record payment'), 'action soft', () => openPayment(balance))));
   }
   box.replaceChildren(...warnings, el('div', 'monthBar', heading, monthsPanel), el('div', 'monthLayout',
@@ -443,28 +446,35 @@ function spendingDonut(spending, months, current) {
     renderSpending();
     document.querySelector('#spending [data-share="' + CSS.escape(p.type) + '"]')?.focus({ preventScroll: true });
   };
+  const parts = donutParts(shares, selected, open, expenseTypeName, expenseIcon, t(averaged ? 'per month' : 'Total'));
+  const shortLabel = (m) => monthName(m, { month: 'short', year: 'numeric' });
+  return [tabs, el('div', 'box donut withMarks', ...parts),
+    el('p', 'sub', dialog.length > 1 ? t('{0} to {1}', shortLabel(dialog[0]), shortLabel(dialog[dialog.length - 1])) : shortLabel(dialog[0]))];
+}
+
+// Ring and list of a donut: one slice per type, the total or the chosen slice in the center, and the share of each type beside it.
+function donutParts(shares, selected, open, nameOf, iconOf, caption) {
+  const total = sumAmounts(shares);
   const drawing = svg('svg', { viewBox: '0 0 180 180', 'aria-hidden': 'true' });
   let start = 0;
   shares.forEach((p) => {
     const size = share(p.amount, total) * 100;
     const arc = svg('circle', { cx: 90, cy: 90, r: 74, pathLength: 100, class: p.color + (selected && p !== selected ? ' dimmed' : ''),
       'stroke-dasharray': Math.max(0.3, size - 0.5) + ' 100', 'stroke-dashoffset': -start, transform: 'rotate(-90 90 90)' });
-    arc.dataset.tip = expenseTypeName(p.type) + '\n' + cadMoney(p.amount) + ' · ' + pct(share(p.amount, total));
+    arc.dataset.tip = nameOf(p.type) + '\n' + cadMoney(p.amount) + ' · ' + pct(share(p.amount, total));
     arc.onclick = () => open(p);
     drawing.append(arc);
     start += size;
   });
-  const center = el('div', 'center', el('div', 'name', selected ? pct(share(selected.amount, total)) : cadMoney(total)), el('div', 'sub', selected ? expenseTypeName(selected.type) : t(averaged ? 'per month' : 'Total')));
+  const center = el('div', 'center', el('div', 'name', selected ? pct(share(selected.amount, total)) : cadMoney(total)), el('div', 'sub', selected ? nameOf(selected.type) : caption));
   const list = el('div', '', ...shares.map((p) => {
     const b = button('', 'share', () => open(p));
-    b.append(expenseIcon(p.type), el('span', '', expenseTypeName(p.type)), el('span', '', cadMoney(p.amount)), el('span', 'name', pct(share(p.amount, total))));
+    b.append(iconOf(p.type), el('span', '', nameOf(p.type)), el('span', '', cadMoney(p.amount)), el('span', 'name', pct(share(p.amount, total))));
     b.dataset.share = p.type;
     b.setAttribute('aria-pressed', p === selected);
     return b;
   }));
-  const shortLabel = (m) => monthName(m, { month: 'short', year: 'numeric' });
-  return [tabs, el('div', 'box donut withMarks', el('div', 'ring', drawing, center), list),
-    el('p', 'sub', dialog.length > 1 ? t('{0} to {1}', shortLabel(dialog[0]), shortLabel(dialog[dialog.length - 1])) : shortLabel(dialog[0]))];
+  return [el('div', 'ring', drawing, center), list];
 }
 
 function stem(amount, largest) {

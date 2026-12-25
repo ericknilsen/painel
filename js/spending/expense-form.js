@@ -1,7 +1,10 @@
 // Expense form: inserts, updates or deletes a row in the Expenses tab. Settlement payments go to the Paid tab.
+// trips.js writes with the same functions to the Trips and Items tabs, in the CONFIG.trips spreadsheet.
 const EXPENSE_COLUMNS = ['Type', 'Item', 'Value', 'Person', 'Date'];
 const PAYMENT_COLUMNS = ['Person', 'Item', 'Value', 'Date'];
-const columnsFor = (tab) => (tab === 'Paid' ? PAYMENT_COLUMNS : state.spending?.canBeIndividual ? [...EXPENSE_COLUMNS, INDIVIDUAL] : EXPENSE_COLUMNS);
+const TAB_COLUMNS = { Trips: TRIP_COLUMNS, Items: ITEM_COLUMNS };
+const spreadsheetFor = (tab) => (TAB_COLUMNS[tab] ? CONFIG.trips : CONFIG.spending);
+const columnsFor = (tab) => TAB_COLUMNS[tab] || (tab === 'Paid' ? PAYMENT_COLUMNS : state.spending?.canBeIndividual ? [...EXPENSE_COLUMNS, INDIVIDUAL] : EXPENSE_COLUMNS);
 const twoDigits = (n) => String(n).padStart(2, '0');
 const toDateInput = (d) => d.getFullYear() + '-' + twoDigits(d.getMonth() + 1) + '-' + twoDigits(d.getDate());
 const toDateNumber = (text) => { const [a, m, d] = text.split('-').map(Number); return (Date.UTC(a, m - 1, d) - Date.UTC(1899, 11, 30)) / 864e5; };
@@ -10,8 +13,8 @@ const toDateNumber = (text) => { const [a, m, d] = text.split('-').map(Number); 
 async function prepareExpense(token, row, from, tab = 'Expenses') {
   const columns = columnsFor(tab);
   const p = new URLSearchParams({ valueRenderOption: 'UNFORMATTED_VALUE', ranges: "'" + tab + "'" });
-  const [tabs, r] = await Promise.all([requestSheet(token, '?fields=sheets.properties(title,sheetId)', {}, CONFIG.spending),
-    requestSheet(token, '/values:batchGet?' + p, {}, CONFIG.spending)]);
+  const [tabs, r] = await Promise.all([requestSheet(token, '?fields=sheets.properties(title,sheetId)', {}, spreadsheetFor(tab)),
+    requestSheet(token, '/values:batchGet?' + p, {}, spreadsheetFor(tab))]);
   const warnings = [];
   const rows = readTab([...(r.valueRanges[0].values || []), []], tab, columns, warnings);
   if (warnings.length) throw errorT('The columns of the {0} tab changed. Nothing was saved.', tab);
@@ -19,40 +22,49 @@ async function prepareExpense(token, row, from, tab = 'Expenses') {
   if (row && (!current || columns.some((c) => current[c] !== from[c]))) {
     throw errorT('The sheet has changed since it was last read. Nothing was saved: tap Refresh and try again.');
   }
-  return { sheetId: tabs.sheets.find((s) => s.properties.title === tab).properties.sheetId,
+  return { rows, sheetId: tabs.sheets.find((s) => s.properties.title === tab).properties.sheetId,
     column: (c) => rows[0]._columns[c].charCodeAt(0) - 65 };
 }
 
 const expenseCell = (v) => (v === '' ? {} : { userEnteredValue: typeof v === 'number' ? { numberValue: v } : { stringValue: v } });
 const DATE_FORMAT = { userEnteredFormat: { numberFormat: { type: 'DATE', pattern: 'd/m/yyyy' } } };
-const sendExpense = (token, requests) => requestSheet(token, ':batchUpdate', { method: 'POST', body: JSON.stringify({ requests }) }, CONFIG.spending);
+const sendExpense = (token, requests, tab) => requestSheet(token, ':batchUpdate', { method: 'POST', body: JSON.stringify({ requests }) }, spreadsheetFor(tab));
 
-async function insertExpense(token, entry, tab = 'Expenses') {
-  const { sheetId, column } = await prepareExpense(token, null, null, tab);
+const insertExpense = async (token, entry, tab = 'Expenses') => sendExpense(token, [appendRows(await prepareExpense(token, null, null, tab), [entry], tab)], tab);
+
+// Adds rows at the end of a tab already read by prepareExpense.
+function appendRows({ sheetId, column }, entries, tab) {
   const columns = columnsFor(tab);
-  const values = Array.from({ length: Math.max(...columns.map(column)) + 1 }, () => ({}));
-  columns.forEach((c) => { values[column(c)] = { ...expenseCell(entry[c]), ...(c === 'Date' ? DATE_FORMAT : {}) }; });
-  await sendExpense(token, [{ appendCells: { sheetId, rows: [{ values }], fields: 'userEnteredValue,userEnteredFormat.numberFormat' } }]);
+  const rows = entries.map((entry) => {
+    const values = Array.from({ length: Math.max(...columns.map(column)) + 1 }, () => ({}));
+    columns.forEach((c) => { values[column(c)] = { ...expenseCell(entry[c]), ...(c === 'Date' ? DATE_FORMAT : {}) }; });
+    return { values };
+  });
+  return { appendCells: { sheetId, rows, fields: 'userEnteredValue,userEnteredFormat.numberFormat' } };
 }
 
 // Only writes to the columns that changed.
 async function updateExpense(token, row, from, to, tab = 'Expenses') {
-  const { sheetId, column } = await prepareExpense(token, row, from, tab);
-  await sendExpense(token, columnsFor(tab).filter((c) => to[c] !== from[c]).map((c) => {
+  await sendExpense(token, cellUpdates(await prepareExpense(token, row, from, tab), row, from, to, tab), tab);
+}
+
+function cellUpdates({ sheetId, column }, row, from, to, tab) {
+  return columnsFor(tab).filter((c) => to[c] !== from[c]).map((c) => {
     const date = c === 'Date' && typeof to[c] === 'number' && typeof from[c] !== 'number';
     return { updateCells: {
       range: { sheetId, startRowIndex: row - 1, endRowIndex: row, startColumnIndex: column(c), endColumnIndex: column(c) + 1 },
       rows: [{ values: [{ ...expenseCell(to[c]), ...(date ? DATE_FORMAT : {}) }] }],
       fields: 'userEnteredValue' + (date ? ',userEnteredFormat.numberFormat' : ''),
     } };
-  }));
+  });
 }
 
 // Removes the whole row, so there is no gap in the middle of the tab.
 async function deleteExpense(token, row, from, tab = 'Expenses') {
   const { sheetId } = await prepareExpense(token, row, from, tab);
-  await sendExpense(token, [{ deleteDimension: { range: { sheetId, dimension: 'ROWS', startIndex: row - 1, endIndex: row } } }]);
+  await sendExpense(token, [removeRow(sheetId, row)], tab);
 }
+const removeRow = (sheetId, row) => ({ deleteDimension: { range: { sheetId, dimension: 'ROWS', startIndex: row - 1, endIndex: row } } });
 
 // Money: greater than zero and at most two decimals. In Portuguese, "1.500" is one thousand five hundred, not 1.5.
 function parseMoney(text) {
@@ -145,7 +157,8 @@ function openExpense(expense, template) {
   close.setAttribute('aria-label', t('Close'));
   const form = el('form', 'entry', el('div', 'top', el('h2', '', title), close),
     el('div', 'grid', field('Amount, in CAD', amount), field('Date', date), field('Description', item, true), field('Category', type), field('Person', person), ...individualField),
-    suggestions, notice, save, ...(expense ? [button(t('Delete expense'), 'deleteButton', () => confirmDelete(expense, form))] : []));
+    suggestions, notice, save, ...(expense && !isExtra(expense) && state.trips ? [button(t('Move to a trip'), 'action soft', () => openMove(expense, form))] : []),
+    ...(expense ? [button(t('Delete expense'), 'deleteButton', () => confirmDelete(expense, form))] : []));
   form.onsubmit = async (e) => {
     e.preventDefault();
     if (save.disabled) return;
@@ -288,7 +301,7 @@ function openPayment(balance, payment) {
     save.disabled = Boolean(missing || same);
     if (missing || same) { notice.textContent = missing; return; }
     const howMuch = parseMoney(amount.value);
-    const after = settlement(spending, [...payments, { person: person.value, amount: howMuch }], shares);
+    const after = settlement(spending, [...payments, { person: person.value, amount: howMuch }], shares, tripItems());
     const duplicate = payments.some((p) => p.person === person.value && p.amount === howMuch && toDateInput(p.date) === date.value);
     notice.textContent = (duplicate ? t('Note: there is already an identical payment on this date.') + ' ' : '')
       + (!after ? '' : after.amount < 0.005 ? t(payment ? 'With this change, you are all settled up.' : 'After this payment, you are all settled up.')
