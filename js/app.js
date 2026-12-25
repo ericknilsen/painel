@@ -7,9 +7,9 @@ const VOLATILITY_COLOR = { Low: 1, Medium: 4, High: 8 }; // blue, yellow and red
 // Fixed order: each type always has the same color (c1 to c8) in the donut.
 const ASSET_TYPES = ['Equity ETFs', 'Cash ETFs', 'Accounts and savings', 'Bond ETFs', 'Brazilian fixed income',
   'Retirement plan', 'Brazilian equities', 'Gold, silver and crypto'];
-const state = { section: { investments: 'overview', spending: 'month' }, bucket: 'assetClass', share: null, investAmount: '1000', contribution: null, option: null, selection: null, simulated: {}, search: '', data: null, view: 'type', country: 'All', currency: 'CAD', expanded: new Set(), concealed: false, editing: null, saved: null,
+const state = { section: { investments: 'overview', spending: 'month', trips: 'trip' }, bucket: 'assetClass', share: null, investAmount: '1000', contribution: null, option: null, selection: null, simulated: {}, search: '', data: null, view: 'type', country: 'All', currency: 'CAD', expanded: new Set(), concealed: false, editing: null, saved: null,
   login: null, error: null, snapshot: null, history: null, historyError: null, period: 'month',
-  screen: sessionStorage.getItem('screen') === 'spending' ? 'spending' : 'investments', spending: null, spendingError: null, month: null, spendingPeriod: 'month', typePeriod: 'tudo', spendingPerson: '', donutType: null, mortgage: null, mortgageError: null, editingDebt: false, savedDebt: null, extrasOpen: false, expenseNotice: null, settlementNotice: null, paymentNotice: null, openTypes: new Set(), openPayers: new Set() };
+  screen: ['spending', 'trips'].find((k) => k === sessionStorage.getItem('screen')) || 'investments', trips: null, tripsError: null, trip: null, tripPerson: '', tripNotice: null, spending: null, spendingError: null, month: null, spendingPeriod: 'month', typePeriod: 'tudo', spendingPerson: '', donutType: null, mortgage: null, mortgageError: null, editingDebt: false, savedDebt: null, extrasOpen: false, expenseNotice: null, settlementNotice: null, paymentNotice: null, openTypes: new Set(), openPayers: new Set() };
 const $ = (id) => document.getElementById(id);
 
 const fmt = (n, casas) => n.toLocaleString(Language.local(), { minimumFractionDigits: casas, maximumFractionDigits: casas });
@@ -692,8 +692,8 @@ async function load() {
   setTool('refresh', 'Reading…');
   $('refresh').classList.add('reading');
   showScreen();
-  // Spending is only read when its screen is open; otherwise, the next time it opens.
-  const spending = state.screen === 'spending' ? loadSpending(token) : state.spending = null;
+  // Spending and trips are only read when their screen is open; otherwise, the next time it opens.
+  const other = [state.screen === 'spending' ? loadSpending(token) : state.spending = null, state.screen === 'trips' ? loadTrips(token) : state.trips = null];
   try {
     const data = await readPortfolio(token);
     if (!Login.token()) return; // access expired while reading, and the screen is already asking to sign in
@@ -707,7 +707,7 @@ async function load() {
     if (state.screen === 'spending' && state.spending) renderSpending(); // now with the bank icons
     fetchHistory(token);
     fetchMortgage(token);
-    await spending;
+    await Promise.all(other);
   } catch (e) {
     if (e.status === 401) { Login.forget(); return askSignIn('Your access has expired. Sign in again.'); }
     if (e.status === 403 || e.status === 404) { Login.forget(); askSignIn('Could not read the sheet'); }
@@ -761,6 +761,7 @@ $('hide').onclick = () => {
   setTool('hide', state.concealed ? 'Show' : 'Hide');
   if (state.data) render();
   if (state.screen === 'spending') renderSpending();
+  if (state.screen === 'trips') renderTrips();
 };
 
 Language.apply();
