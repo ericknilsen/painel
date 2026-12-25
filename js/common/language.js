@@ -2,6 +2,11 @@
 const PORTUGUESE = {
   'My finances': 'Minhas finanças',
   'Investments': 'Investimentos',
+  'Overview': 'Resumo',
+  'Planning': 'Planejamento',
+  'Month': 'Mês',
+  'History': 'Histórico',
+  'Sections': 'Seções',
   'Hide': 'Ocultar',
   'Show': 'Mostrar',
   'Refresh': 'Atualizar',
