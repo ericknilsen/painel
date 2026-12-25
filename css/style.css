@@ -252,13 +252,7 @@ main:not([data-screen=spending]) #spending, main[data-screen=spending] .investOn
 .buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
 .buttons button { min-height: 48px; border-radius: 12px; font-size: 16px; }
 .destructive { background: #c62f30; color: #fff; font-weight: 600; }
-.banner { --tone: var(--blue); display: flex; align-items: center; gap: 10px; border-color: var(--tone); }
-.banner + .banner { margin-top: 8px; }
-.dismiss { flex: none; width: 44px; height: 44px; margin: -12px -12px -12px auto; color: var(--ink-2); font-size: 14px; }
 .expenseIcon { flex: none; width: 22px; height: 22px; fill: none; stroke: var(--color, var(--ink-2)); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.banner svg { flex: none; width: 20px; height: 20px; fill: none; stroke: var(--tone); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.near { --tone: #d28e05; }
-.danger { --tone: var(--alert); }
 .debt { margin-bottom: 10px; font-size: 24px; font-weight: 650; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
 #mortgageData .track + .sub { margin-top: 8px; }
 .mortgageRows { margin-top: 12px; }
@@ -272,3 +266,12 @@ main:not([data-screen=spending]) #spending, main[data-screen=spending] .investOn
 #mortgageExtras .action { text-align: left; }
 .payments .header .row > :last-child::after { content: ''; display: inline-block; width: 7px; height: 7px; margin: 0 3px 3px 12px; border: solid var(--ink-2); border-width: 0 2px 2px 0; transform: rotate(45deg); }
 .payments .header[aria-expanded=true] .row > :last-child::after { margin-bottom: -1px; transform: rotate(225deg); }
+.overview { margin-top: 8px; }
+.overview .headline { align-items: flex-end; }
+.overview .total { margin: 0; line-height: 1.15; }
+.overview .usage { font-size: 20px; font-weight: 650; line-height: 1.2; color: var(--down); }
+.overview .track { height: 14px; margin: 12px 0 10px; border-radius: 7px; }
+.overview .track i { background: var(--alert); border-radius: 7px; }
+.overview .target { height: 22px; }
+.overview .row + .sub { margin-top: 4px; }
+.tick { display: inline-block; width: 2px; height: 12px; margin-right: 8px; background: var(--ink); vertical-align: -1px; }
