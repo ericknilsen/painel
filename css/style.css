@@ -369,3 +369,18 @@ main:not([data-section=overview]) [data-view=overview], main:not([data-section=a
 .transfer + .sub:not(:empty) { margin-top: 10px; }
 .transfer + .sub a { color: var(--blue); }
 .soft { width: 100%; margin-top: 12px; border-radius: 12px; background: color-mix(in srgb, var(--blue) 12%, transparent); font-weight: 600; }
+
+.ring .reveal { stroke: #fff; stroke-dasharray: 100 100; cursor: auto; }
+.spin { animation: spin .9s cubic-bezier(.2, .7, .2, 1); }
+.spin .reveal { animation: closeRing .9s cubic-bezier(.3, .6, .3, 1) both; }
+@keyframes spin { from { transform: rotate(-200deg); } }
+@keyframes closeRing { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+.drawing .track i { transform-origin: left; animation: fillBar .8s cubic-bezier(.2, .7, .2, 1) backwards; }
+.drawing .stem i { transform-origin: bottom; animation: riseColumn .7s cubic-bezier(.2, .7, .2, 1) backwards; }
+.drawing .curve { stroke-dasharray: 1 1; animation: trace 1s ease-out backwards; }
+.drawing .snapshotPoint, .drawing .reference, .drawing .track .target { animation: appear .4s .5s backwards; }
+@keyframes fillBar { from { transform: scaleX(0); } }
+@keyframes riseColumn { from { transform: scaleY(0); } }
+@keyframes trace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes appear { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .drawing * { animation: none !important; } }
