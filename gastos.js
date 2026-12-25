@@ -445,22 +445,16 @@ function dozeMeses({ gastos, renda }, meses, atual, irPara, maximo = 0) {
     ...linhas.map((l) => linha(el('span', '', el('i', 'amostra ' + l.cor), l.rotulo), grana(l.valor), 'media')));
 }
 
-// Quanto saiu do bolso de cada um: o que gastou, mais o que mandou ao outro, menos o que recebeu.
-// Os pagamentos também cobrem a parte de cada um no pagamento extra da casa, que não é gasto: essa parte sai da conta.
-// A soma dos dois continua igual ao total de gastos.
-function comPagamentos({ gastos, pagos, partes }) {
+// A parte de cada um: o total de gastos dividido pela proporção da aba Aggregate, não importa quem pagou nem quando acertaram.
+// Sem uma divisão entre duas pessoas, vale quem pagou.
+function dividirGastos({ gastos, partes }) {
   const consumo = gastos.filter((g) => !ehExtra(g));
-  if (partes.length !== 2) return consumo;
-  const nomes = partes.map((p) => p.nome);
-  const ajuste = (pessoa, mes, valor) => ({ pessoa, mes, valor, item: '' });
-  return [...consumo,
-    ...pagos.filter((p) => nomes.includes(p.pessoa)).flatMap((p) => nomes.map((n) => ajuste(n, p.mes, n === p.pessoa ? p.valor : -p.valor))),
-    ...gastos.filter((g) => ehExtra(g) && nomes.includes(g.pessoa)).flatMap((g) => partes.map((p) => ajuste(p.nome, g.mes, (p.nome === g.pessoa ? g.valor : 0) - g.valor * p.parte)))];
+  return partes.length === 2 ? consumo.flatMap((g) => partes.map((p) => ({ ...g, pessoa: p.nome, valor: g.valor * p.parte }))) : consumo;
 }
 
 // Evolução dos gastos: de todos ou de uma pessoa só. As pessoas usam a mesma escala, para comparar uma com a outra.
 function evolucaoGastos(dados, meses, atual, irPara) {
-  const consumo = comPagamentos(dados);
+  const consumo = dividirGastos(dados);
   const pessoas = [...new Set([...dados.partes.map((p) => p.nome), ...consumo.map((g) => g.pessoa)])]
     .map((nome) => ({ nome, gastos: consumo.filter((g) => g.pessoa === nome), renda: dados.rendas.get(nome) || 0 })).filter((p) => p.nome && p.gastos.length);
   const varias = pessoas.length > 1;
@@ -476,12 +470,12 @@ function evolucaoGastos(dados, meses, atual, irPara) {
     irPara(m);
     scrollBy(0, $('evolucaoGastos').getBoundingClientRect().top - antes);
   };
-  const de = pessoa || { gastos: consumo, renda: dados.renda };
+  const de = pessoa || { gastos: dados.gastos.filter((g) => !ehExtra(g)), renda: dados.renda };
   const caixa = ano ? porAno(de.gastos, atual, pessoa ? meses : null, maximo) : dozeMeses(de, meses, atual, manter, maximo);
   caixa.id = 'evolucaoGastos';
   if (!ano) caixa.append(linha(nomeDoMes(estado.mes), grana(somar(de.gastos.filter((g) => g.mes === estado.mes))), 'media'));
   return [el('h2', '', t('Evolução dos gastos')),
     ...(varias ? [el('div', 'rolar', abasDe('pessoaGastos', [['', 'Total'], ...pessoas.map((p) => [p.nome, p.nome])]))] : []),
     abasDe('periodoGastos', MES_OU_ANO), caixa,
-    ...(pessoa && dados.partes.length === 2 ? [el('p', 'sub', t('Já com os pagamentos entre vocês.'))] : [])];
+    ...(pessoa && dados.partes.length === 2 ? [el('p', 'sub', t('{0}% do total de gastos', fmt(dados.partes.find((p) => p.nome === pessoa.nome).parte * 100, 0)))] : [])];
 }
