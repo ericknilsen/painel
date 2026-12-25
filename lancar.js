@@ -162,7 +162,9 @@ function abrirGasto(gasto, modelo) {
 }
 
 // Troca o formulário por uma pergunta. Só o botão vermelho apaga; Cancelar volta ao formulário.
-function confirmarApagar(gasto, form) {
+// Serve para gastos e, com `aba` = 'Paid', para pagamentos.
+function confirmarApagar(gasto, form, aba = 'Expenses') {
+  const pago = aba === 'Paid';
   const janela = $('janela');
   const aviso = el('p', 'sub');
   aviso.setAttribute('role', 'status');
@@ -171,7 +173,7 @@ function confirmarApagar(gasto, form) {
     apagar.disabled = cancelar.disabled = true;
     aviso.textContent = t('Apagando da planilha…');
     try {
-      await apagarGasto(tokenOuErro(), gasto.linha, gasto.bruto);
+      await apagarGasto(tokenOuErro(), gasto.linha, gasto.bruto, aba);
     } catch (erro) {
       apagar.disabled = cancelar.disabled = false;
       aviso.textContent = erro.partes ? erro.message : t('A conexão falhou. Toque em Atualizar para ver como ficou.');
@@ -179,18 +181,19 @@ function confirmarApagar(gasto, form) {
     }
     janela.close();
     estado.mes = gasto.mes;
+    if (pago) estado.avisoPagamento = null; // o Desfazer de um registro não vale mais
     await carregarGastos();
-    avisarGasto(t('Gasto apagado: {0}.', gasto.item), async () => {
+    avisarGasto(pago ? t('Pagamento apagado: {0}, de {1}.', grana(gasto.valor, 2), gasto.pessoa) : t('Gasto apagado: {0}.', gasto.item), async () => {
       // Volta no fim da aba: abrir uma linha no meio mexeria nas fórmulas da planilha.
-      await incluirGasto(tokenOuErro(), gasto.bruto);
+      await incluirGasto(tokenOuErro(), gasto.bruto, aba);
       estado.mes = gasto.mes;
-      estado.tiposAbertos = new Set([gasto.tipo]);
-    });
+      if (!pago) estado.tiposAbertos = new Set([gasto.tipo]);
+    }, pago ? 'avisoPago' : 'avisoGasto');
   });
-  janela.replaceChildren(el('div', 'novo', el('h2', 'pergunta', t('Apagar este gasto?')),
-    el('div', 'nome', linha(gasto.item || nomeGasto(gasto.tipo), grana(gasto.valor, 2))),
-    el('p', 'sub', [gasto.data.toLocaleDateString(Idioma.local(), { day: 'numeric', month: 'long', year: 'numeric' }), nomeGasto(gasto.tipo), gasto.pessoa].join(' · ')),
-    el('p', 'sub avisoApagar', t('Ele também sai da planilha.')), aviso, el('div', 'botoes', cancelar, apagar)));
+  janela.replaceChildren(el('div', 'novo', el('h2', 'pergunta', t(pago ? 'Apagar este pagamento?' : 'Apagar este gasto?')),
+    el('div', 'nome', linha(gasto.item || (pago ? t('Pagamento') : nomeGasto(gasto.tipo)), grana(gasto.valor, 2))),
+    el('p', 'sub', [gasto.data.toLocaleDateString(Idioma.local(), { day: 'numeric', month: 'long', year: 'numeric' }), ...(pago ? [] : [nomeGasto(gasto.tipo)]), gasto.pessoa].join(' · ')),
+    el('p', 'sub avisoApagar', t(pago ? 'Ele também sai da planilha, e o acerto muda.' : 'Ele também sai da planilha.')), aviso, el('div', 'botoes', cancelar, apagar)));
   cancelar.focus();
 }
 
@@ -286,7 +289,8 @@ function abrirPagamento(conta, pago) {
   const fechar = botao('×', 'fechar', () => janela.close());
   fechar.setAttribute('aria-label', t('Fechar'));
   const form = el('form', 'novo', el('div', 'topo', el('h2', '', t(pago ? 'Alterar pagamento' : 'Registrar pagamento')), fechar),
-    el('div', 'grade', campo('Valor, em CAD', valor), campo('Data', data), campo('Quem pagou', pessoa), campo('Descrição', item)), aviso, salvar);
+    el('div', 'grade', campo('Valor, em CAD', valor), campo('Data', data), campo('Quem pagou', pessoa), campo('Descrição', item)), aviso, salvar,
+    ...(pago ? [botao(t('Apagar pagamento'), 'apagar', () => confirmarApagar(pago, form, 'Paid'))] : []));
   form.onsubmit = async (e) => {
     e.preventDefault();
     if (salvar.disabled) return;
