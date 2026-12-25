@@ -89,10 +89,12 @@ function settlement(spending, payments, shares) {
 const SECTIONS = {
   investments: [['overview', 'Overview'], ['assets', 'Assets'], ['plan', 'Planning']],
   spending: [['month', 'Month'], ['history', 'History']],
+  trips: [['trip', 'Trip'], ['compare', 'Compare']],
 };
 const NAV_ICONS = {
   investments: ['M4 19.5h16', 'M4.5 15l5-5 3.5 3.5 6.5-7', 'M15 6.5h4.5V11'],
   spending: ['M6 3h12v18l-3-2-3 2-3-2-3 2z', 'M9.5 8.5h5', 'M9.5 12.5h5'],
+  trips: ['M4 8h16v11.5H4z', 'M9 8V4.5h6V8', 'M8.5 8v11.5', 'M15.5 8v11.5'],
   add: ['M12 5.5v13', 'M5.5 12h13'],
 };
 
@@ -143,33 +145,36 @@ function showScreen() {
   document.querySelector('main').dataset.screen = screen;
   document.querySelector('main').dataset.section = state.section[screen];
   $('screens').hidden = $('sections').hidden = false;
-  const [investments, spending] = [['investments', 'Investments'], ['spending', 'Spending']].map(([k, label]) => {
+  const items = [['investments', 'Investments'], ['spending', 'Spending'], ['trips', 'Trips']].map(([k, label]) => {
     const b = button('', 'navItem', () => {
       if (k === screen) return scrollTo(0, 0);
       state.screen = k;
-      state.expenseNotice = state.settlementNotice = state.paymentNotice = null;
+      state.expenseNotice = state.settlementNotice = state.paymentNotice = state.tripNotice = null;
       sessionStorage.setItem('screen', k);
       showScreen();
       scrollTo(0, 0);
       animateCharts('main');
       if (k === 'spending' && !state.spending) loadSpending();
+      if (k === 'trips' && !state.trips) loadTrips();
     });
     b.append(strokes(NAV_ICONS[k]), el('span', '', t(label)));
     if (k === screen) b.setAttribute('aria-current', 'page');
     return b;
   });
   // The main action of the screen, always within reach of the thumb.
-  const inSpending = screen === 'spending';
-  const add = button('', 'navAdd', () => (inSpending ? openExpense() : openNewHolding()));
-  add.append(strokes(NAV_ICONS.add), el('span', '', t(inSpending ? 'Add expense' : 'Add holding')));
-  add.disabled = !(inSpending ? state.spending : state.data);
-  $('screens').replaceChildren(investments, add, spending);
+  const [label, open, ready] = { investments: ['Add holding', () => openNewHolding(), state.data], spending: ['Add expense', () => openExpense(), state.spending],
+    trips: ['Add trip', () => openTrip(), state.trips] }[screen];
+  const add = button('', 'navAdd', open);
+  add.append(strokes(NAV_ICONS.add), el('span', '', t(label)));
+  add.disabled = !ready;
+  $('screens').replaceChildren(...items, add);
   $('sections').replaceChildren(...SECTIONS[screen].map(([k, label]) => {
     const b = button(t(label), '', () => goToSection(k));
     b.setAttribute('aria-pressed', state.section[screen] === k);
     return b;
   }));
-  if (inSpending) renderSpending();
+  if (screen === 'spending') renderSpending();
+  else if (screen === 'trips') renderTrips();
   else if (state.data) { showActiveTab(); renderTrend(); renderExtras(); } // measurements that need the screen to be visible
 }
 
