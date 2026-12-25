@@ -96,10 +96,46 @@ const NAV_ICONS = {
   add: ['M12 5.5v13', 'M5.5 12h13'],
 };
 
+// The donut spins into place while the ring closes. Only when a view opens: tapping a slice does not replay it.
+let reveals = 0;
+function spinRing() {
+  const drawing = [...document.querySelectorAll('.ring > svg')].find((s) => s.getClientRects().length);
+  if (!drawing || drawing.classList.contains('spin') || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const side = drawing.viewBox.baseVal.width;
+  const id = 'reveal' + ++reveals;
+  const circle = svg('circle', { cx: side / 2, cy: side / 2, r: side / 3, pathLength: 100, class: 'reveal', transform: `rotate(-90 ${side / 2} ${side / 2})` });
+  circle.style.strokeWidth = side * 2 / 3;
+  const mask = svg('mask', { id, maskUnits: 'userSpaceOnUse', x: 0, y: 0, width: side, height: side });
+  mask.append(circle);
+  const content = svg('g', { mask: `url(#${id})` });
+  content.append(...drawing.childNodes);
+  drawing.append(mask, content);
+  drawing.classList.add('spin');
+  drawing.addEventListener('animationend', (e) => {
+    if (e.target !== drawing) return;
+    drawing.classList.remove('spin');
+    drawing.replaceChildren(...content.childNodes);
+  });
+}
+
+// Charts draw themselves when a view opens: bars fill, columns rise, the line is traced and the donut closes.
+// `selector` is the part of the screen that changed; the movement itself is in style.css.
+function animateCharts(selector) {
+  const area = document.querySelector(selector);
+  if (!area) return;
+  clearTimeout(area.drawing);
+  area.classList.remove('drawing');
+  void area.offsetWidth; // so it starts over if it was still running
+  area.classList.add('drawing');
+  area.drawing = setTimeout(() => area.classList.remove('drawing'), 1500);
+  if (area.querySelector('.ring')) spinRing();
+}
+
 function goToSection(section) {
   state.section[state.screen] = section;
   showScreen();
   scrollTo(0, 0);
+  animateCharts('main');
 }
 
 function showScreen() {
@@ -115,6 +151,7 @@ function showScreen() {
       sessionStorage.setItem('screen', k);
       showScreen();
       scrollTo(0, 0);
+      animateCharts('main');
       if (k === 'spending' && !state.spending) loadSpending();
     });
     b.append(strokes(NAV_ICONS[k]), el('span', '', t(label)));
@@ -139,7 +176,8 @@ function showScreen() {
 async function loadSpending(token = Login.token()) {
   if (!token) return load(); // no valid access: signs in again
   state.spendingError = null;
-  if (!state.spending) renderSpending();
+  const first = !state.spending;
+  if (first) renderSpending();
   try {
     state.spending = await readSpending(token);
   } catch (e) {
@@ -148,6 +186,7 @@ async function loadSpending(token = Login.token()) {
     state.spendingError = e.messageParts || [e.message];
   }
   renderSpending();
+  if (first) animateCharts('#spending');
   renderExtras();
 }
 
@@ -169,7 +208,7 @@ function renderSpending() {
   if (!withPayments.includes(state.month)) state.month = withPayments.includes(current) ? current : withPayments[withPayments.length - 1];
   const { month } = state;
   const k = withPayments.indexOf(month);
-  const goTo = (m) => { state.month = m; state.expenseNotice = state.paymentNotice = null; state.openTypes.clear(); renderSpending(); };
+  const goTo = (m) => { state.month = m; state.expenseNotice = state.paymentNotice = null; state.openTypes.clear(); renderSpending(); animateCharts('.monthLayout'); };
   const ofMonth = data.spending.filter((g) => g.month === month);
   const consumption = ofMonth.filter((g) => !isExtra(g));
   const total = sumAmounts(consumption);
@@ -371,6 +410,8 @@ function tabsFor(field, pairs) {
     const b = button(t(label), '', () => {
       state[field] = k;
       renderSpending();
+      if (field === 'typePeriod') spinRing();
+      else animateCharts('#spendingTrend');
       document.querySelector('#spending [data-tab="' + id + '"]')?.focus({ preventScroll: true });
     });
     b.dataset.tab = id;
