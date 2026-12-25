@@ -263,7 +263,9 @@ main:not([data-tela=gastos]) #gastos, main[data-tela=gastos] .soInvestir { displ
 .dividaGravada { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; }
 .editarDivida { margin-top: 12px; }
 #extrasHipoteca { margin-top: 12px; border-top: 0; }
-#extrasHipoteca .itens { padding-left: 0; padding-right: 0; }
+#extrasHipoteca .itens { padding: 0 10px 0 0; margin-top: 8px; overflow-y: auto; overscroll-behavior: contain; }
+#extrasHipoteca .itens::-webkit-scrollbar { width: 6px; }
+#extrasHipoteca .itens::-webkit-scrollbar-thumb { border-radius: 3px; background: var(--ink-2); }
 #extrasHipoteca .acao { text-align: left; }
 .pagamentos .cab .linha > :last-child::after { content: ''; display: inline-block; width: 7px; height: 7px; margin: 0 3px 3px 12px; border: solid var(--ink-2); border-width: 0 2px 2px 0; transform: rotate(45deg); }
 .pagamentos .cab[aria-expanded=true] .linha > :last-child::after { margin-bottom: -1px; transform: rotate(225deg); }

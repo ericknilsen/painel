@@ -49,11 +49,18 @@ function desenharExtras() {
     caixa.querySelector('[aria-expanded]').focus({ preventScroll: true });
   });
   ver.setAttribute('aria-expanded', Boolean(estado.extrasAbertos));
+  const rolagem = caixa.querySelector('.itens')?.scrollTop || 0;
   const dia = (g) => g.data.toLocaleDateString(Idioma.local(), { day: 'numeric', month: 'short', year: 'numeric' });
   caixa.replaceChildren(linha(t('Pagamentos extras'), valor(somar(extras)), 'nome'),
     el('p', 'sub', t(extras.length === 1 ? '{0} pagamento, em {1}' : '{0} pagamentos, o último em {1}', extras.length, dia(ultimo))),
     ...aviso, el('div', 'linha', registrar, ver),
     ...(estado.extrasAbertos ? [el('div', 'itens', ...extras.map((g) => tocavel(g, linha(dia(g), valor(g.valor)), el('div', 'sub', g.pessoa))))] : []));
+  // Cinco linhas à vista; as outras, rolando dentro da lista.
+  const lista = caixa.querySelector('.itens');
+  if (!lista || extras.length <= 5) return;
+  const altura = lista.children[5].offsetTop - lista.children[0].offsetTop;
+  if (altura > 0) lista.style.maxHeight = altura + 'px';
+  lista.scrollTop = rolagem;
 }
 
 // Um mês depois do último, no mesmo dia; hoje, se ainda não houver nenhum ou se já passou mais de um mês.
