@@ -142,6 +142,24 @@ const BANCOS = [
     passos: 'Na Wealthsimple, abra a sua conta corrente e toque em Interac e-Transfer.' },
 ];
 
+// Alguns navegadores bloqueiam a cópia moderna, e outros a antiga: basta uma funcionar.
+// A antiga vem primeiro porque é imediata, antes de o banco tomar a frente da tela.
+async function copiar(texto) {
+  const foco = document.activeElement;
+  const campo = el('textarea', '');
+  campo.value = texto;
+  campo.readOnly = true;
+  document.body.append(campo);
+  campo.focus({ preventScroll: true });
+  campo.setSelectionRange(0, texto.length);
+  let copiou = false;
+  try { copiou = document.execCommand('copy'); } catch { /* tenta a moderna */ }
+  campo.remove();
+  foco?.focus?.({ preventScroll: true });
+  try { await navigator.clipboard.writeText(texto); copiou = true; } catch { /* vale a antiga */ }
+  return copiou;
+}
+
 // Copia o valor e abre o banco escolhido. Quem envia o dinheiro é a pessoa, lá dentro.
 function transferir(valor) {
   const externo = (conteudo, classe, href) => {
@@ -156,8 +174,7 @@ function transferir(valor) {
     const abrir = externo(estado.dados ? comIcone(banco.nome, banco.nome) : banco.nome, 'conferir abrirBanco', celular ? banco.app : banco.site);
     abrir.setAttribute('aria-label', t('Transferir por {0}', banco.nome));
     abrir.onclick = async () => {
-      let copiou = true;
-      try { await navigator.clipboard.writeText(valor.toFixed(2)); } catch { copiou = false; }
+      const copiou = await copiar(valor.toFixed(2));
       dica.replaceChildren((copiou ? t('Valor copiado: {0}.', grana(valor, 2)) : t('Não consegui copiar. O valor é {0}.', grana(valor, 2)))
         + ' ' + t(banco.passos),
         ...(celular ? [' ', externo(t('O app não abriu? Entre pelo site.'), '', banco.site)] : []));
