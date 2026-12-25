@@ -104,6 +104,12 @@ flowchart TB
 - Individual expenses, which stay out of the split and count only for the person who paid.
 - Adding, editing and deleting expenses and payments.
 
+**Trips**, in two sections: Trip and Compare
+
+- The cost of each trip by type and what each person pays: flights and lodging are split in half, everything else follows the household split.
+- A chart comparing the trips, in total or for one person.
+- Trips stay out of the Spending screen, but each person's share counts in their average spending and goal for the 12 months after the trip.
+
 There are light and dark themes, English and Portuguese, and a button to hide the amounts.
 
 ## How it works
@@ -114,7 +120,7 @@ The **Sign in with Google** button leads to Google's own page (OAuth 2.0, by red
 
 ### 2. One portfolio per person, same code
 
-`js/config.js` has a list of portfolios. After sign-in, the dashboard tries to open them one by one and keeps the first one that account can read. **Access is decided by how the spreadsheet is shared on Google**, not by the code. The spending spreadsheet is the same for everyone.
+`js/config.js` has a list of portfolios. After sign-in, the dashboard tries to open them one by one and keeps the first one that account can read. **Access is decided by how the spreadsheet is shared on Google**, not by the code. The spending and trips spreadsheets are the same for everyone.
 
 ### 3. Reading
 
@@ -172,7 +178,8 @@ Extra mortgage payments count in the settlement, but not in the spending average
 │   │   └── new-holding.js   Form to add an asset
 │   └── spending/
 │       ├── spending.js      Reads and draws the Spending screen
-│       └── expense-form.js  Expense and payment forms
+│       ├── expense-form.js  Expense and payment forms
+│       └── trips.js         Trips screen and its forms
 └── docs/                    Component diagram, light and dark
 ```
 
