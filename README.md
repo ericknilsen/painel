@@ -1,188 +1,197 @@
-# Minhas finanças
+# Sheets Finance Dashboard
 
-Painel pessoal de investimentos e gastos, feito para o celular. Os dados ficam em planilhas privadas do Google; o painel é só uma página que lê e edita essas planilhas com o login de quem abre.
+A personal dashboard for investments and household spending, designed for the phone. The data lives in private Google Sheets; the dashboard is just a page that reads and edits those spreadsheets with the sign-in of whoever opens it.
 
-**Este repositório tem apenas o código.** Nenhum valor, senha ou token está aqui.
+**This repository contains only the code.** There are no balances, passwords or tokens here.
 
-## A ideia
+## The idea
 
-- **Os dados e quase todas as contas ficam na planilha.** Ela já busca cotações e câmbio de graça, com `GOOGLEFINANCE`.
-- **O painel mostra e edita.** É HTML, CSS e JavaScript puro, sem framework, sem etapa de build e sem dependências.
-- **Não existe servidor próprio.** O GitHub Pages entrega os arquivos, e o navegador fala direto com o Google.
+- **The data and almost all the math stay in the spreadsheet.** It already fetches prices and exchange rates for free, with `GOOGLEFINANCE`.
+- **The dashboard displays and edits.** It is plain HTML, CSS and JavaScript: no framework, no build step, no dependencies.
+- **There is no server of its own.** GitHub Pages delivers the files, and the browser talks directly to Google.
 
-## Os componentes
+## Components
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="componentes-escuro.svg">
-  <img src="componentes-claro.svg" width="100%" alt="Diagrama dos componentes. O GitHub entrega a página ao navegador. O painel faz login no Google Cloud e, pela API do Google Sheets, lê e grava as planilhas privadas no Google Drive. O GOOGLEFINANCE traz os preços e o Apps Script guarda o histórico todo mês.">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/components-dark.svg">
+  <img src="docs/components-light.svg" width="100%" alt="Component diagram. GitHub delivers the page to the browser. The dashboard signs in through Google Cloud and, using the Google Sheets API, reads and writes the private spreadsheets in Google Drive. GOOGLEFINANCE brings the prices and Apps Script saves the history every month.">
 </picture>
 
-1. O GitHub Pages entrega a página ao navegador.
-2. A pessoa entra com a conta do Google.
-3. O painel pede e envia dados à API do Google Sheets.
-4. A API lê e grava nas planilhas; o histórico, o painel só lê.
-5. O `GOOGLEFINANCE` atualiza preços e câmbio na planilha.
-6. Uma vez por mês, o Apps Script lê a planilha de investimentos.
-7. Ele guarda o patrimônio do mês no histórico.
+1. GitHub Pages delivers the page to the browser.
+2. The person signs in with their Google account.
+3. The dashboard exchanges data with the Google Sheets API.
+4. The API reads and writes the spreadsheets; the history is read-only for the dashboard.
+5. `GOOGLEFINANCE` updates prices and exchange rates in the spreadsheet.
+6. Once a month, Apps Script reads the investments spreadsheet.
+7. It saves that month's net worth to the history.
 
-| Componente | Para que serve |
+| Component | What it is for |
 |---|---|
-| **GitHub** | Guarda o código e publica o site, com o GitHub Pages |
-| **Navegador** | Roda o painel inteiro; não há servidor próprio |
-| **Google Cloud** | Tem o cadastro do app: o cliente OAuth do login, a lista de quem pode entrar e a API do Google Sheets ativada. Nenhum programa roda lá |
-| **Google Sheets** | É o banco de dados e faz boa parte das contas |
-| **GOOGLEFINANCE** | Função da planilha que traz cotações e câmbio |
-| **Apps Script** | Grava a foto mensal do patrimônio, mesmo com o painel fechado |
+| **GitHub** | Stores the code and publishes the site, with GitHub Pages |
+| **Browser** | Runs the whole dashboard; there is no separate server |
+| **Google Cloud** | Holds the app registration: the OAuth client for sign-in, the list of who can sign in, and the enabled Google Sheets API. No program runs there |
+| **Google Sheets** | Is the database and does much of the math |
+| **GOOGLEFINANCE** | Spreadsheet function that brings prices and exchange rates |
+| **Apps Script** | Saves the monthly net worth snapshot, even with the dashboard closed |
 
-## O fluxo dos dados
+## Data flow
 
-### Abrir o painel
+### Opening the dashboard
 
 ```mermaid
 %%{init: {"sequence": {"mirrorActors": false}}}%%
 sequenceDiagram
-  actor U as Pessoa
-  participant P as Painel no navegador
-  participant G as Login do Google
-  participant S as Planilhas, pela API
+  actor U as Person
+  participant P as Dashboard in the browser
+  participant G as Google sign-in
+  participant S as Spreadsheets, via the API
 
-  U->>P: Abre o endereço
-  P->>G: Pede acesso às planilhas
-  G->>U: Pede a conta e a permissão
-  U->>G: Confirma
-  G-->>P: Token, vale cerca de 1 hora
-  loop Até achar uma carteira que a conta possa ler
-    P->>S: Tenta abrir a próxima carteira
-    S-->>P: Nomes das abas, ou acesso negado
+  U->>P: Opens the address
+  P->>G: Asks for access to the spreadsheets
+  G->>U: Asks for the account and permission
+  U->>G: Confirms
+  G-->>P: Token, valid for about 1 hour
+  loop Until it finds a portfolio the account can read
+    P->>S: Tries to open the next portfolio
+    S-->>P: Tab names, or access denied
   end
-  P->>S: Pede os dados das abas
-  S-->>P: Quantidades, preços, câmbio e metas
-  P->>P: Converte para CAD, soma e desenha
-  P-->>U: Mostra o painel
+  P->>S: Asks for the data in the tabs
+  S-->>P: Quantities, prices, exchange rates and targets
+  P->>P: Converts to CAD, adds up and draws
+  P-->>U: Shows the dashboard
 ```
 
-### Alterar um valor
+### Changing a value
 
 ```mermaid
 flowchart TB
-  A["Pessoa muda<br>um valor"] --> B["Painel relê<br>a linha"]
-  B --> C{"Continua igual<br>ao que estava<br>na tela?"}
-  C -->|sim| E["Grava na<br>planilha"]
-  C -->|não| X["Não grava<br>e avisa"]
-  E --> F["A planilha refaz<br>as contas"]
-  F --> L["Painel mostra<br>o novo resultado"]
+  A["Person changes<br>a value"] --> B["Dashboard reads<br>the row again"]
+  B --> C{"Still the same<br>as it was<br>on screen?"}
+  C -->|yes| E["Writes to the<br>spreadsheet"]
+  C -->|no| X["Does not write,<br>and says so"]
+  E --> F["Spreadsheet redoes<br>the math"]
+  F --> L["Dashboard shows<br>the new result"]
 ```
 
-### Guardar o mês
+### Saving the month
 
 ```mermaid
 flowchart TB
-  A["Apps Script roda<br>de madrugada"] --> B{"O mês que acabou<br>já foi guardado?"}
-  B -->|sim| Z["Não faz nada"]
-  B -->|não| C["Lê a planilha de<br>investimentos"]
-  C --> D{"Todos os preços<br>chegaram?"}
-  D -->|sim| E["Grava uma linha<br>no histórico"]
-  D -->|não| F["Tenta no dia seguinte,<br>até o dia 5"]
-  E --> G["Painel desenha<br>a evolução"]
+  A["Apps Script runs<br>overnight"] --> B{"Is last month<br>already saved?"}
+  B -->|yes| Z["Does nothing"]
+  B -->|no| C["Reads the investments<br>spreadsheet"]
+  C --> D{"Did all the<br>prices load?"}
+  D -->|yes| E["Writes one row<br>to the history"]
+  D -->|no| F["Tries again the next day,<br>until the 5th"]
+  E --> G["Dashboard draws<br>the trend"]
 ```
 
-## O que o painel faz
+## What the dashboard does
 
-**Investimentos**
+**Investments**
 
-- Patrimônio em CAD, USD ou BRL, com o progresso até o objetivo.
-- Alocação por classe, tipo, instituição, conta, volatilidade e liquidez, comparada com o alvo de cada classe.
-- Sugestão de como dividir o próximo aporte entre as classes abaixo do alvo.
-- Previsão de aposentadoria, com aporte e rendimento que dá para simular.
-- Hipoteca, evolução do patrimônio e busca de ativos.
-- Inclusão de ativos e alteração de quantidades e saldos.
+- Net worth in CAD, USD or BRL, with progress toward the goal.
+- Allocation by class, type, institution, account, volatility and liquidity, compared with the target of each class.
+- Suggestion for splitting the next contribution among the classes below target.
+- Retirement forecast, with a contribution and a return you can play with.
+- Mortgage, net worth trend and asset search.
+- Adding assets and editing quantities and balances.
 
-**Gastos da casa**
+**Household spending**
 
-- Gastos do mês por categoria, comparados com a média dos últimos 12 meses fechados e com um limite de 70% da renda.
-- Acerto entre duas pessoas: quem deve, a quem e quanto.
-- Inclusão, alteração e exclusão de gastos e pagamentos.
+- Spending of the month by category, compared with the average of the last 12 closed months and with a limit of 70% of income.
+- Settlement between two people: who owes, to whom and how much.
+- Adding, editing and deleting expenses and payments.
 
-Há tema claro e escuro, português e inglês, e um botão para ocultar os valores.
+There are light and dark themes, English and Portuguese, and a button to hide the amounts.
 
-## Como funciona
+## How it works
 
-### 1. Login
+### 1. Sign-in
 
-O botão **Entrar com Google** leva à página do próprio Google (OAuth 2.0, por redirecionamento). O painel nunca vê a senha. Ele recebe um token que vale cerca de uma hora e fica só naquela aba do navegador, em `sessionStorage`. Quando o token vence, o painel tenta renovar o acesso com a sessão do Google já aberta.
+The **Sign in with Google** button leads to Google's own page (OAuth 2.0, by redirect). The dashboard never sees the password. It receives a token that lasts about an hour and stays only in that browser tab, in `sessionStorage`. When the token expires, the dashboard tries to renew access with the Google session that is already open.
 
-### 2. Uma carteira por pessoa, com o mesmo código
+### 2. One portfolio per person, same code
 
-O arquivo `config.js` tem uma lista de carteiras. Depois do login, o painel tenta abrir uma por uma e fica com a primeira que aquela conta consegue ler. **Quem decide o acesso é o compartilhamento da planilha no Google**, não o código. A planilha de gastos é a mesma para todos.
+`js/config.js` has a list of portfolios. After sign-in, the dashboard tries to open them one by one and keeps the first one that account can read. **Access is decided by how the spreadsheet is shared on Google**, not by the code. The spending spreadsheet is the same for everyone.
 
-### 3. Leitura
+### 3. Reading
 
-O painel pede várias abas de uma vez à API do Google Sheets. Ele acha as colunas pelo **nome no cabeçalho**, então mudar a ordem delas não atrapalha a leitura. Se faltar uma coluna, aparece um aviso dizendo qual. Todos os valores são convertidos para CAD, e só na tela passam para a moeda escolhida.
+The dashboard asks the Google Sheets API for several tabs at once. It finds the columns by their **header name**, so changing their order does not affect reading. If a column is missing, a notice says which one. All amounts are converted to CAD, and only on screen do they switch to the chosen currency.
 
-### 4. Gravação
+Some tab and column names are in Portuguese because that is how they are written in the original spreadsheets.
 
-Antes de alterar uma linha, o painel a lê de novo. Só grava se ela ainda estiver igual ao que estava na tela; se alguém mudou a planilha nesse meio-tempo, nada é gravado e o painel avisa.
+### 4. Writing
 
-Ao incluir um ativo, o painel escreve o ticker numa aba auxiliar (`Check`), espera o `GOOGLEFINANCE` responder com o preço e só então cria a linha, com as mesmas fórmulas das outras.
+Before changing a row, the dashboard reads it again. It only writes if the row is still the same as it was on screen; if someone changed the spreadsheet in the meantime, nothing is written and the dashboard says so.
 
-### 5. Histórico mensal
+To add an asset, the dashboard writes the ticker to a helper tab (`Check`), waits for `GOOGLEFINANCE` to answer with the price, and only then creates the row, with the same formulas as the others.
 
-Um Apps Script preso à planilha do histórico roda todo dia de madrugada. No começo do mês, ele grava uma linha com o patrimônio do mês que acabou. Se faltar algum preço, não grava um total errado: tenta de novo nos dias seguintes, até o dia 5. O painel apenas lê essas linhas e completa o gráfico com o valor de agora. Esse script não está neste repositório.
+### 5. Monthly history
 
-### 6. As contas principais
+An Apps Script attached to the history spreadsheet runs every night. At the start of the month, it writes a row with the net worth of the month that ended. If a price is missing, it does not save a wrong total: it tries again on the following days, until the 5th. The dashboard only reads those rows and completes the chart with the current value. That script is not in this repository.
 
-| Conta | Como é feita |
+### 6. The main calculations
+
+| Calculation | How it is done |
 |---|---|
-| Meta | Gasto anual previsto ÷ taxa de retirada, calculada na planilha |
-| Aposentadoria | Juros compostos com 26 aportes por ano, até o patrimônio investido chegar à meta |
-| Próximo aporte | Dividido entre as classes abaixo do alvo, na proporção calculada na aba `Invest` |
-| Acerto | O que cada um gastou, menos a parte que lhe cabe, mais o que pagou ao outro, menos o que recebeu |
+| Goal | Expected yearly spending ÷ withdrawal rate, calculated in the spreadsheet |
+| Retirement | Compound interest with 26 contributions a year, until the invested amount reaches the goal |
+| Next investment | Split among the classes below target, in the proportion calculated in the `Invest` tab |
+| Settlement | What each person spent, minus their share, plus what they paid the other, minus what they received |
 
-O pagamento extra da hipoteca entra no acerto, mas não na média nem no limite de gastos: ele abate dívida, não é consumo.
+Extra mortgage payments count in the settlement, but not in the spending average or limit: they pay down debt, they are not consumption.
 
-## Segurança e privacidade
+## Security and privacy
 
-- Os códigos em `config.js` são **identificadores, não senhas**. Sem uma conta com acesso, eles não abrem nada.
-- As planilhas são privadas. Quem abre o endereço do painel sem permissão vê só o botão de entrar.
-- Uma política de segurança (CSP) limita a página a executar scripts deste site e a buscar dados só em `sheets.googleapis.com`. Não há análise de uso nem scripts de terceiros.
-- A página pede aos buscadores que não a indexem.
-- A permissão pedida ao Google é a de **ler e editar planilhas**, e vale para todas as planilhas da conta, porque o Google não oferece esse acesso para uma só por este caminho. O código usa apenas as que estão em `config.js`.
+- The codes in `js/config.js` are **identifiers, not passwords**. Without an account that has access, they open nothing.
+- The spreadsheets are private. Anyone who opens the dashboard address without permission sees only the sign-in button.
+- A content security policy (CSP) limits the page to running scripts from this site and fetching data only from `sheets.googleapis.com`. There are no analytics or third-party scripts.
+- The page asks search engines not to index it.
+- The permission requested from Google is to **read and edit spreadsheets**, and it covers every spreadsheet in the account, because Google does not offer this access for a single one through this route. The code uses only the ones listed in `js/config.js`.
 
-## Arquivos
+## Project structure
 
-| Arquivo | Função |
-|---|---|
-| `index.html` | Estrutura da página e política de segurança |
-| `estilo.css` | Aparência, nos temas claro e escuro |
-| `config.js` | Identificadores do login e das planilhas |
-| `login.js` | Login do Google |
-| `dados.js` | Lê a carteira e grava quantidades e saldos |
-| `tela.js` | Desenha a aba Investimentos e inicia o painel |
-| `novo.js` | Formulário para adicionar um ativo |
-| `historico.js` | Gráfico de evolução do patrimônio |
-| `hipoteca.js` | Seção da hipoteca |
-| `gastos.js` | Lê e desenha a aba Gastos |
-| `lancar.js` | Formulários de gastos e pagamentos |
-| `idioma.js` | Textos em português e inglês |
-| `tema.js` | Tema claro ou escuro |
+```text
+.
+├── index.html               Page structure and security policy
+├── css/
+│   └── style.css            Look, in light and dark themes
+├── js/
+│   ├── app.js               Draws the Investments screen and starts the dashboard
+│   ├── config.js            Sign-in and spreadsheet identifiers
+│   ├── common/              Used by the whole dashboard
+│   │   ├── language.js      Texts in English and Portuguese
+│   │   ├── login.js         Google sign-in
+│   │   └── theme.js         Light or dark theme
+│   ├── investments/
+│   │   ├── portfolio.js     Reads the portfolio, saves quantities and balances
+│   │   ├── history.js       Net worth trend chart
+│   │   ├── mortgage.js      Mortgage section
+│   │   └── new-holding.js   Form to add an asset
+│   └── spending/
+│       ├── spending.js      Reads and draws the Spending screen
+│       └── expense-form.js  Expense and payment forms
+└── docs/                    Component diagram, light and dark
+```
 
-## Para montar o seu
+## Setting up your own
 
-1. Crie as planilhas com as abas e colunas que o código procura: os nomes estão em `dados.js`, `novo.js`, `gastos.js`, `lancar.js` e `hipoteca.js`.
-2. No Google Cloud, crie um projeto, ative a **Google Sheets API** e crie um cliente OAuth do tipo **Aplicativo da Web**, com o endereço da sua página como URI de redirecionamento.
-3. Enquanto o app estiver em modo de teste, adicione como **usuário de teste** cada pessoa que vai entrar.
-4. Troque os identificadores em `config.js`.
-5. Publique os arquivos no GitHub Pages.
-6. Compartilhe cada planilha só com quem deve vê-la. Para editar pelo painel, a pessoa precisa ser editora.
+1. Create the spreadsheets with the tabs and columns the code looks for: the names are in the files under `js/investments/` and `js/spending/`.
+2. In Google Cloud, create a project, enable the **Google Sheets API** and create an OAuth client of type **Web application**, with your page's address as the redirect URI.
+3. While the app is in testing mode, add each person who will sign in as a **test user**.
+4. Replace the identifiers in `js/config.js`.
+5. Publish the files with GitHub Pages.
+6. Share each spreadsheet only with the people who should see it. To edit through the dashboard, a person needs to be an editor.
 
-Ao publicar uma mudança, aumente o número de `?v=` em `index.html`, para o navegador não usar a versão antiga dos arquivos.
+When publishing a change, increase the `?v=` number in `index.html`, so browsers do not use the old version of the files.
 
-## Limites
+## Limits
 
-- Os preços são os do `GOOGLEFINANCE`: podem atrasar, e alguns ativos não têm cotação.
-- O acerto funciona só para duas pessoas.
-- É uma ferramenta pessoal, não uma recomendação de investimento.
+- Prices come from `GOOGLEFINANCE`: they can be delayed, and some assets have no quote.
+- The settlement works for two people only.
+- This is a personal tool, not investment advice.
 
 ---
 
-Desenvolvido com a ajuda do [Claude Code](https://claude.com/claude-code).
+Built with the help of [Claude Code](https://claude.com/claude-code).

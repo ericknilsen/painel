@@ -1,97 +1,97 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; connect-src https://sheets.googleapis.com; base-uri 'none'; form-action 'none'">
-<title>Minhas finanças</title>
-<script src="tema.js?v=84"></script>
-<link rel="stylesheet" href="estilo.css?v=84">
+<title>My finances</title>
+<script src="js/common/theme.js?v=85"></script>
+<link rel="stylesheet" href="css/style.css?v=85">
 </head>
 <body>
 <main>
-  <div class="topo">
-    <h1 data-t="Minhas finanças">Minhas finanças</h1>
+  <div class="top">
+    <h1 data-t="My finances">My finances</h1>
     <div>
-      <button id="tema" type="button">◐</button>
-      <button id="idioma" type="button">EN</button>
-      <button id="ocultar" type="button" data-t="Ocultar">Ocultar</button>
-      <button id="atualizar" type="button" data-t="Atualizar">Atualizar</button>
+      <button id="theme" type="button">◐</button>
+      <button id="language" type="button">EN</button>
+      <button id="hide" type="button" data-t="Hide">Hide</button>
+      <button id="refresh" type="button" data-t="Refresh">Refresh</button>
     </div>
   </div>
-  <div class="opcoes telas" id="telas" role="group" aria-label="Tela" data-rotulo="Tela" hidden></div>
-  <div id="gastos"></div>
-  <div class="total soInvestir" id="total">…</div>
-  <p class="sub soInvestir" id="resumo" aria-live="polite" data-t="Carregando a planilha">Carregando a planilha</p>
-  <div class="soInvestir" id="meta"></div>
-  <div class="opcoes soInvestir" id="moedas" role="group" aria-label="Moeda" data-rotulo="Moeda"></div>
-  <div class="soInvestir" id="avisos"></div>
-  <button class="entrar" id="entrar" type="button" hidden data-t="Entrar com Google">Entrar com Google</button>
-  <div class="soInvestir" id="conteudo" hidden>
-    <h2 data-t="Alocação">Alocação</h2>
-    <div class="opcoes abas" id="quadros" role="group" aria-label="Visão da alocação" data-rotulo="Visão da alocação"></div>
-    <div class="caixa alocacao" id="alocacao"></div>
-    <div class="caixa rosca" id="rosca" hidden></div>
-    <section id="investir">
-      <h2 data-t="Próximo investimento">Próximo investimento</h2>
-      <div class="caixa alocacao">
-        <label class="sub" id="rotuloQuantia" for="quantia"></label>
-        <div class="campos"><input id="quantia" inputmode="decimal" autocomplete="off"></div>
-        <p class="sub" id="avisoQuantia" role="status"></p>
-        <p class="sub" data-t="Toque numa classe para ver os ativos e registrar uma compra.">Toque numa classe para ver os ativos e registrar uma compra.</p>
-        <div id="aportes"></div>
+  <div class="options screens" id="screens" role="group" aria-label="Screen" data-label="Screen" hidden></div>
+  <div id="spending"></div>
+  <div class="total investOnly" id="total">…</div>
+  <p class="sub investOnly" id="summary" aria-live="polite" data-t="Loading the sheet">Loading the sheet</p>
+  <div class="investOnly" id="goal"></div>
+  <div class="options investOnly" id="currencies" role="group" aria-label="Currency" data-label="Currency"></div>
+  <div class="investOnly" id="warnings"></div>
+  <button class="signIn" id="signIn" type="button" hidden data-t="Sign in with Google">Sign in with Google</button>
+  <div class="investOnly" id="content" hidden>
+    <h2 data-t="Allocation">Allocation</h2>
+    <div class="options tabs" id="buckets" role="group" aria-label="Allocation view" data-label="Allocation view"></div>
+    <div class="box allocation" id="allocation"></div>
+    <div class="box donut" id="donut" hidden></div>
+    <section id="invest">
+      <h2 data-t="Next investment">Next investment</h2>
+      <div class="box allocation">
+        <label class="sub" id="investAmountLabel" for="investAmount"></label>
+        <div class="fields"><input id="investAmount" inputmode="decimal" autocomplete="off"></div>
+        <p class="sub" id="investAmountNotice" role="status"></p>
+        <p class="sub" data-t="Tap a class to see its assets and record a purchase.">Tap a class to see its assets and record a purchase.</p>
+        <div id="contributions"></div>
       </div>
     </section>
-    <section id="aposentar">
-      <h2 data-t="Aposentadoria">Aposentadoria</h2>
-      <div class="caixa bloco">
-        <div class="dupla">
-          <label class="sub campos"><span data-t="Aporte a cada duas semanas, em CAD">Aporte a cada duas semanas, em CAD</span>
-            <input id="aporteQuinzenal" inputmode="decimal" autocomplete="off"></label>
-          <label class="sub campos"><span data-t="Rendimento líquido, % ao ano">Rendimento líquido, % ao ano</span>
-            <input id="rendimento" inputmode="decimal" autocomplete="off"></label>
+    <section id="retirement">
+      <h2 data-t="Retirement">Retirement</h2>
+      <div class="box block">
+        <div class="pair">
+          <label class="sub fields"><span data-t="Biweekly contribution, in CAD">Biweekly contribution, in CAD</span>
+            <input id="biweeklyContribution" inputmode="decimal" autocomplete="off"></label>
+          <label class="sub fields"><span data-t="Net return, % per year">Net return, % per year</span>
+            <input id="returnRate" inputmode="decimal" autocomplete="off"></label>
         </div>
-        <div id="prazo" aria-live="polite"></div>
+        <div id="timeframe" aria-live="polite"></div>
       </div>
     </section>
-    <section id="hipoteca" hidden>
-      <h2 data-t="Hipoteca">Hipoteca</h2>
-      <div class="caixa bloco" id="dadosHipoteca"></div>
-      <div class="caixa bloco" id="extrasHipoteca" hidden></div>
+    <section id="mortgage" hidden>
+      <h2 data-t="Mortgage">Mortgage</h2>
+      <div class="box block" id="mortgageData"></div>
+      <div class="box block" id="mortgageExtras" hidden></div>
     </section>
-    <h2 data-t="Canadá e Brasil">Canadá e Brasil</h2>
-    <div class="caixa" id="paises"></div>
-    <div class="topo ativos" id="ativos"><h2 data-t="Ativos">Ativos</h2><button class="acao" id="adicionar" type="button" data-t="Adicionar ativo">Adicionar ativo</button></div>
-    <div id="avisoNovo"></div>
-    <div class="campos"><input id="busca" type="search" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Buscar ativo" data-rotulo="Buscar ativo"></div>
-    <div class="recorte" id="recorte" tabindex="-1" hidden></div>
-    <div class="opcoes" id="filtro" role="group" aria-label="País" data-rotulo="País"></div>
-    <div class="rolar"><div class="opcoes" id="visoes" role="group" aria-label="Agrupar por" data-rotulo="Agrupar por"></div></div>
-    <div class="caixa" id="lista"></div>
-    <details class="gaveta" id="evolucao">
-      <summary><h2 data-t="Evolução do patrimônio">Evolução do patrimônio</h2></summary>
-      <div class="opcoes periodos" id="periodos" role="group" aria-label="Período" data-rotulo="Período"></div>
-      <div class="caixa" id="fotos"></div>
+    <h2 data-t="Canada and Brazil">Canada and Brazil</h2>
+    <div class="box" id="countries"></div>
+    <div class="top holdings" id="holdings"><h2 data-t="Assets">Assets</h2><button class="action" id="addHolding" type="button" data-t="Add holding">Add holding</button></div>
+    <div id="newHoldingNotice"></div>
+    <div class="fields"><input id="search" type="search" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Search asset" data-label="Search asset"></div>
+    <div class="selection" id="selection" tabindex="-1" hidden></div>
+    <div class="options" id="countryFilter" role="group" aria-label="Country" data-label="Country"></div>
+    <div class="scroller"><div class="options" id="views" role="group" aria-label="Group by" data-label="Group by"></div></div>
+    <div class="box" id="list"></div>
+    <details class="drawer" id="trend">
+      <summary><h2 data-t="Net worth over time">Net worth over time</h2></summary>
+      <div class="options periods" id="periods" role="group" aria-label="Period" data-label="Period"></div>
+      <div class="box" id="snapshots"></div>
     </details>
-    <details class="gaveta">
-      <summary><h2 data-t="Informações adicionais">Informações adicionais</h2></summary>
-      <div class="caixa" id="extras"></div>
+    <details class="drawer">
+      <summary><h2 data-t="Additional info">Additional info</h2></summary>
+      <div class="box" id="extras"></div>
     </details>
   </div>
 </main>
-<dialog id="janela"></dialog>
-<div id="dica" aria-hidden="true" hidden></div>
-<script src="config.js?v=84"></script>
-<script src="idioma.js?v=84"></script>
-<script src="login.js?v=84"></script>
-<script src="dados.js?v=84"></script>
-<script src="historico.js?v=84"></script>
-<script src="gastos.js?v=84"></script>
-<script src="hipoteca.js?v=84"></script>
-<script src="tela.js?v=84"></script>
-<script src="novo.js?v=84"></script>
-<script src="lancar.js?v=84"></script>
+<dialog id="dialog"></dialog>
+<div id="tip" aria-hidden="true" hidden></div>
+<script src="js/config.js?v=85"></script>
+<script src="js/common/language.js?v=85"></script>
+<script src="js/common/login.js?v=85"></script>
+<script src="js/investments/portfolio.js?v=85"></script>
+<script src="js/investments/history.js?v=85"></script>
+<script src="js/spending/spending.js?v=85"></script>
+<script src="js/investments/mortgage.js?v=85"></script>
+<script src="js/app.js?v=85"></script>
+<script src="js/investments/new-holding.js?v=85"></script>
+<script src="js/spending/expense-form.js?v=85"></script>
 </body>
 </html>
