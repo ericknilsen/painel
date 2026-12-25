@@ -114,13 +114,14 @@ function desenharGastos() {
     b.disabled = !m;
     return b;
   };
-  const cabeca = el('div', 'mes', seta('‹', 'Mês anterior', meses[k - 1]), el('span', 'nome', nomeDoMes(mes)), seta('›', 'Próximo mês', meses[k + 1]));
+  const [nomeMes, painelMeses] = calendario(mes, meses, atual, irPara);
+  const cabeca = el('div', 'mes', seta('‹', 'Mês anterior', meses[k - 1]), nomeMes, seta('›', 'Próximo mês', meses[k + 1]));
 
   // A mesma média da linha tracejada do gráfico.
   const { media } = ultimosDoze(dados.gastos, meses, atual);
   const comparacao = media === null ? '' : t(total > media ? '{0} a mais que a média de {1}' : '{0} a menos que a média de {1}', grana(Math.abs(total - media)), grana(media));
 
-  const secoes = [...avisos, cabeca, el('div', 'total', grana(total)), ...(comparacao ? recado(mes + ' media', total > media ? 'perto' : 'info', comparacao) : []), ...usoDoLimite(total, dados.renda * LIMITE, mes, mes === atual)];
+  const secoes = [...avisos, cabeca, painelMeses, el('div', 'total', grana(total)), ...(comparacao ? recado(mes + ' media', total > media ? 'perto' : 'info', comparacao) : []), ...usoDoLimite(total, dados.renda * LIMITE, mes, mes === atual)];
   const conta = acerto(dados.gastos, dados.pagos, dados.partes);
   if (conta) {
     const certo = conta.valor < 0.005;
@@ -131,6 +132,58 @@ function desenharGastos() {
   secoes.push(el('div', 'topo ativos', el('h2', '', t('Categorias')), adicionar), ...aviso, categorias(consumo, total), el('h2', '', t('Evolução dos gastos')), abasDoGrafico(),
     estado.periodoGastos === 'ano' ? porAno(dados.gastos, atual) : dozeMeses(dados, meses, atual, irPara));
   caixa.replaceChildren(...secoes);
+}
+
+// O nome do mês abre um calendário: um ano por vez, só com os meses que têm gastos.
+function calendario(mes, meses, atual, irPara) {
+  const painel = el('div', 'caixa bloco calendario');
+  painel.id = 'calendario';
+  painel.hidden = true;
+  const anos = [...new Set(meses.map((m) => m.slice(0, 4)))];
+  let ano;
+  const mostrar = (a) => {
+    ano = a;
+    const i = anos.indexOf(ano);
+    const seta = (sinal, rotulo, para) => {
+      const b = botao(sinal, 'seta', () => {
+        mostrar(para);
+        const [antes, depois] = painel.querySelectorAll('.seta');
+        const mesma = sinal === '‹' ? antes : depois;
+        (mesma.disabled ? (mesma === antes ? depois : antes) : mesma).focus();
+      });
+      b.setAttribute('aria-label', t(rotulo));
+      b.disabled = !para;
+      return b;
+    };
+    const nomeAno = el('span', 'nome', ano);
+    nomeAno.setAttribute('role', 'status');
+    painel.replaceChildren(el('div', 'mes', seta('‹', 'Ano anterior', anos[i - 1]), nomeAno, seta('›', 'Próximo ano', anos[i + 1])),
+      el('div', 'grelha', ...Array.from({ length: 12 }, (_, n) => {
+        const m = ano + '-' + String(n + 1).padStart(2, '0');
+        const b = botao(nomeDoMes(m, { month: 'short' }).replace('.', ''), m === atual ? 'esteMes' : '', () => {
+          irPara(m);
+          document.querySelector('.nomeMes').focus();
+        });
+        b.setAttribute('aria-label', nomeDoMes(m));
+        b.setAttribute('aria-pressed', m === mes);
+        b.disabled = !meses.includes(m);
+        return b;
+      })));
+  };
+  const abrir = (sim) => {
+    if (sim) mostrar(mes.slice(0, 4));
+    painel.hidden = !sim;
+    nome.setAttribute('aria-expanded', sim);
+  };
+  const nome = botao(nomeDoMes(mes), 'nome nomeMes', () => abrir(painel.hidden));
+  nome.setAttribute('aria-controls', 'calendario');
+  nome.setAttribute('aria-expanded', false);
+  painel.onkeydown = nome.onkeydown = (e) => {
+    if (e.key !== 'Escape' || painel.hidden) return;
+    abrir(false);
+    nome.focus();
+  };
+  return [nome, painel];
 }
 
 // O endereço do celular abre o aplicativo do banco; sem ele instalado, não mostra nada útil. Por isso a dica leva ao site.

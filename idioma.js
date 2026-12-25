@@ -86,6 +86,8 @@ const INGLES = {
   'Lançamentos sem valor ou sem data, fora da conta: {0}': 'Entries with no value or date, left out: {0}',
   'Mês anterior': 'Previous month',
   'Próximo mês': 'Next month',
+  'Ano anterior': 'Previous year',
+  'Próximo ano': 'Next year',
   'Categorias': 'Categories',
   '{0} lançamento': '{0} entry',
   '{0} lançamentos': '{0} entries',

@@ -199,6 +199,15 @@ main:not([data-tela=gastos]) #gastos, main[data-tela=gastos] .soInvestir { displ
 .seta { width: 44px; min-height: 44px; font-size: 26px; line-height: 1; }
 .seta:first-child { margin-left: -12px; }
 .seta:last-child { margin-right: -12px; }
+.nomeMes { min-height: 44px; padding: 0 12px; }
+.nomeMes::after { content: ''; display: inline-block; width: 7px; height: 7px; margin: 0 0 3px 10px; border: solid var(--ink-2); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.nomeMes[aria-expanded=true]::after { margin-bottom: -2px; transform: rotate(225deg); }
+.calendario { margin: 4px 0 16px; }
+.calendario[hidden] { display: none; }
+.grelha { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 4px; }
+.grelha button { min-height: 44px; border-radius: 8px; font-size: 15px; }
+.grelha .esteMes { box-shadow: inset 0 0 0 1px var(--azul); }
+.grelha button[aria-pressed=true] { background: var(--ink); color: var(--surface); font-weight: 600; box-shadow: none; }
 .conta { margin-top: 16px; }
 .trilho .cor { background: var(--cor); }
 .colunas { display: grid; grid-template-columns: repeat(12, 1fr); }
