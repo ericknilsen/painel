@@ -49,7 +49,7 @@ function renderTrend() {
   const years = new Map(snapshots.map((f) => [f.month.slice(0, 4), f]));
   const byYear = state.period === 'year';
   $('periods').replaceChildren(...[['month', 'Last 12 months'], ['year', 'By year']].map(([k, label]) => {
-    const b = button(t(label), '', () => { state.period = k; renderTrend(); });
+    const b = button(t(label), '', () => { state.period = k; renderTrend(); animateCharts('#snapshots'); });
     b.setAttribute('aria-pressed', byYear === (k === 'year'));
     return b;
   }));
@@ -135,7 +135,7 @@ function lineChart(points, name, shortLabel) {
   const crowded = points.some((f, k) => k && px(f) - px(points[k - 1]) < 16);
   [...SERIES].reverse().forEach(([field, , color]) => {
     const present = points.filter((f) => f[field] !== null);
-    g.append(svg('polyline', { points: present.map((f) => px(f) + ',' + py(f[field])).join(' '), class: 'curve ' + color }),
+    g.append(svg('polyline', { points: present.map((f) => px(f) + ',' + py(f[field])).join(' '), class: 'curve ' + color, pathLength: 1 }),
       ...present.filter((f, k) => !crowded || k === present.length - 1).map((f) => svg('circle', { cx: px(f), cy: py(f[field]), r: 4.5, class: 'snapshotPoint ' + color })));
   });
   points.forEach((f, k) => {
