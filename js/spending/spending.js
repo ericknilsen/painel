@@ -29,6 +29,10 @@ const monthOf = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart
 const monthToDate = (month) => new Date(Number(month.slice(0, 4)), Number(month.slice(5)) - 1, 1);
 const monthName = (month, options = { month: 'long', year: 'numeric' }) => monthToDate(month).toLocaleDateString(Language.local(), options);
 
+// The person paid for something of their own: it counts as their spending, but is not split or settled.
+const INDIVIDUAL = 'Individual';
+const splitRatio = (shares) => shares.map((p) => fmt(p.share * 100, 0)).join('/');
+
 // The sheet sends the date as a number of days; if it was typed as text, it comes as day/month/year.
 function dateFromSheet(v) {
   if (typeof v === 'number' && v > 0) return new Date(1899, 11, 30 + Math.floor(v));
@@ -48,16 +52,18 @@ async function readSpending(token) {
 function buildSpending(tabs) {
   const warnings = [];
   const read = (name, columns) => readTab(tabs[name], name, columns, warnings);
+  // Optional column: without it, every expense is shared.
+  const canBeIndividual = tabs.Expenses.some((l) => ['Type', 'Item', 'Value', 'Person', 'Date', INDIVIDUAL].every((c) => l.map(cellText).includes(c)));
   let skipped = 0;
   const withDate = (l) => {
     const amount = cellNumber(l.Value);
     const date = dateFromSheet(l.Date);
     if (amount === null || !date) { skipped++; return []; }
-    return [{ type: cellText(l.Type) || 'Other', item: cellText(l.Item), person: cellText(l.Person), amount, date, month: monthOf(date),
-      row: l._row, raw: { Type: l.Type, Item: l.Item, Value: l.Value, Person: l.Person, Date: l.Date } }];
+    return [{ type: cellText(l.Type) || 'Other', item: cellText(l.Item), person: cellText(l.Person), amount, date, month: monthOf(date), individual: /^yes$/i.test(cellText(l[INDIVIDUAL])),
+      row: l._row, raw: { Type: l.Type, Item: l.Item, Value: l.Value, Person: l.Person, Date: l.Date, [INDIVIDUAL]: l[INDIVIDUAL] } }];
   };
   const filledIn = (l) => cellText(l.Item) || cellText(l.Value);
-  const spending = read('Expenses', ['Type', 'Item', 'Value', 'Person', 'Date']).filter(filledIn).flatMap(withDate);
+  const spending = read('Expenses', ['Type', 'Item', 'Value', 'Person', 'Date', ...(canBeIndividual ? [INDIVIDUAL] : [])]).filter(filledIn).flatMap(withDate);
   const payments = read('Paid', ['Person', 'Item', 'Value', 'Date']).filter(filledIn).flatMap(withDate);
   const incomes = new Map(); // for each person
   read('Income', ['Person', 'Value']).forEach((l) => incomes.set(cellText(l.Person), (incomes.get(cellText(l.Person)) || 0) + (cellNumber(l.Value) || 0)));
@@ -65,14 +71,15 @@ function buildSpending(tabs) {
   const shares = read('Aggregate', ['Person', 'Proportion']).map((l) => ({ name: cellText(l.Person), share: cellNumber(l.Proportion) }))
     .filter((l) => l.name && l.share !== null);
   if (skipped) warnings.push(['Entries with no value or date, left out: {0}', skipped]);
-  return { spending, payments, income, incomes, shares, warnings };
+  return { spending, payments, income, incomes, shares, canBeIndividual, warnings };
 }
 
 // Same calculation as the Aggregate tab: what each one spent and paid to the other, against their share.
+// Individual expenses are left out.
 // Returns who owes, to whom and how much; null if the split is not between two people.
 function settlement(spending, payments, shares) {
   if (shares.length !== 2) return null;
-  const sumOf = (list, name) => sumAmounts(list.filter((g) => g.person === name));
+  const sumOf = (list, name) => sumAmounts(list.filter((g) => g.person === name && !g.individual));
   const [a, b] = shares.map((p) => p.name);
   const net = sumOf(spending, a) - (sumOf(spending, a) + sumOf(spending, b)) * shares[0].share + sumOf(payments, a) - sumOf(payments, b);
   return net < 0 ? { debtor: a, creditor: b, amount: -net } : { debtor: b, creditor: a, amount: net };
@@ -315,7 +322,7 @@ function categoryList(spending, total) {
       row(t(list.length === 1 ? '{0} entry' : '{0} entries', list.length), pct(share(v, total)), 'sub'));
     const items = isOpen ? [el('div', 'items', ...[...list].sort((a, b) => b.date - a.date || b.amount - a.amount).map((g) => tappable(g,
       row(g.item || expenseTypeName(type), cadMoney(g.amount, 2)),
-      el('div', 'sub', g.date.toLocaleDateString(Language.local(), { day: 'numeric', month: 'short' }) + ' · ' + g.person))))] : [];
+      el('div', 'sub', g.date.toLocaleDateString(Language.local(), { day: 'numeric', month: 'short' }) + ' · ' + g.person + (g.individual ? ' · ' + t('Individual') : '')))))] : [];
     return el('div', 'group', header, ...items);
   }));
 }
@@ -478,11 +485,12 @@ function twelveMonths({ spending, income }, months, current, goTo, maximum = 0) 
     ...lines.map((l) => row(el('span', '', el('i', 'swatch ' + l.color), l.label), cadMoney(l.amount), 'average')));
 }
 
-// Each person's share: total spending split by the proportion in the Aggregate tab, no matter who paid or when they settled up.
+// Each person's share: shared spending split by the proportion in the Aggregate tab, no matter who paid or when they settled up.
+// Individual expenses go entirely to the person who paid.
 // Without a split between two people, who paid is what counts.
 function splitSpending({ spending, shares }) {
   const consumption = spending.filter((g) => !isExtra(g));
-  return shares.length === 2 ? consumption.flatMap((g) => shares.map((p) => ({ ...g, person: p.name, amount: g.amount * p.share }))) : consumption;
+  return shares.length === 2 ? consumption.flatMap((g) => g.individual ? [g] : shares.map((p) => ({ ...g, person: p.name, amount: g.amount * p.share }))) : consumption;
 }
 
 // Spending over time: everyone's or one person's. People share the same scale, so they can be compared.
@@ -510,5 +518,5 @@ function spendingTrend(data, months, current, goTo) {
   return [el('h2', '', t('Spending over time')),
     ...(several ? [el('div', 'scroller', tabsFor('spendingPerson', [['', 'Total'], ...people.map((p) => [p.name, p.name])]))] : []),
     tabsFor('spendingPeriod', MONTH_OR_YEAR), box,
-    ...(person && data.shares.length === 2 ? [el('p', 'sub', t('{0}% of total spending', fmt(data.shares.find((p) => p.name === person.name).share * 100, 0)))] : [])];
+    ...(person && data.shares.length === 2 ? [el('p', 'sub', t(person.spending.some((g) => g.individual) ? '{0}% of shared spending, plus individual expenses' : '{0}% of total spending', fmt(data.shares.find((p) => p.name === person.name).share * 100, 0)))] : [])];
 }

@@ -1,7 +1,7 @@
 // Expense form: inserts, updates or deletes a row in the Expenses tab. Settlement payments go to the Paid tab.
 const EXPENSE_COLUMNS = ['Type', 'Item', 'Value', 'Person', 'Date'];
 const PAYMENT_COLUMNS = ['Person', 'Item', 'Value', 'Date'];
-const columnsFor = (tab) => (tab === 'Paid' ? PAYMENT_COLUMNS : EXPENSE_COLUMNS);
+const columnsFor = (tab) => (tab === 'Paid' ? PAYMENT_COLUMNS : state.spending?.canBeIndividual ? [...EXPENSE_COLUMNS, INDIVIDUAL] : EXPENSE_COLUMNS);
 const twoDigits = (n) => String(n).padStart(2, '0');
 const toDateInput = (d) => d.getFullYear() + '-' + twoDigits(d.getMonth() + 1) + '-' + twoDigits(d.getDate());
 const toDateNumber = (text) => { const [a, m, d] = text.split('-').map(Number); return (Date.UTC(a, m - 1, d) - Date.UTC(1899, 11, 30)) / 864e5; };
@@ -65,7 +65,7 @@ function parseMoney(text) {
 // Without `expense`, inserts a new one, already under the name of the person using the dashboard. `template` is a new one already filled in, with a fixed description.
 function openExpense(expense, template) {
   const initial = expense || template;
-  const { spending, shares } = state.spending;
+  const { spending, shares, canBeIndividual } = state.spending;
   const field = (label, control, wide) => el('label', 'field sub' + (wide ? ' wide' : ''), el('span', '', t(label)), control);
   const choice = (options) => el('select', '', ...options.map(([v, label]) => new Option(label, v)));
   const withCurrent = (list, current) => [...new Set([...list, ...(current ? [current] : [])])];
@@ -95,6 +95,12 @@ function openExpense(expense, template) {
     if (initial.person) person.value = initial.person;
   }
   item.readOnly = Boolean(template);
+  const individual = el('input');
+  individual.type = 'checkbox';
+  individual.checked = Boolean(expense?.individual);
+  const individualHint = el('span', 'sub');
+  const individualField = canBeIndividual && shares.length === 2 && !template
+    ? [el('label', 'toggleField wide', individual, el('span', '', el('span', '', t('Individual expense')), individualHint))] : [];
 
   const title = t(expense ? 'Edit expense' : template ? 'Add extra payment' : 'Add expense');
   const notice = el('p', 'sub');
@@ -104,7 +110,9 @@ function openExpense(expense, template) {
   const readForm = () => {
     const n = parseMoney(amount.value);
     const entry = { Type: type.value, Item: item.value.trim(), Value: n, Person: person.value, Date: date.value ? toDateNumber(date.value) : '' };
+    if (canBeIndividual) entry[INDIVIDUAL] = individual.checked ? 'Yes' : '';
     if (expense) {
+      if (canBeIndividual && individual.checked === expense.individual) entry[INDIVIDUAL] = expense.raw[INDIVIDUAL];
       if (n === Number(expense.amount.toFixed(2))) entry.Value = expense.raw.Value;
       if (date.value === toDateInput(expense.date)) entry.Date = expense.raw.Date;
       if (type.value === expense.type) entry.Type = expense.raw.Type;
@@ -118,7 +126,8 @@ function openExpense(expense, template) {
         : !type.value ? t('Choose the category.')
           : !entry.Person ? t('Choose the person.')
             : !date.value ? t('Choose the date.') : '';
-    const same = expense && EXPENSE_COLUMNS.every((c) => entry[c] === expense.raw[c]);
+    individualHint.textContent = t(individual.checked ? 'Counts only for {0}, outside the {1} split.' : 'Split {1} between the two of you.', person.value, splitRatio(shares));
+    const same = expense && columnsFor('Expenses').every((c) => entry[c] === expense.raw[c]);
     const duplicate = !missing && !same && spending.some((g) => g !== expense && g.amount === parseMoney(amount.value)
       && g.item.toLowerCase() === entry.Item.toLowerCase() && toDateInput(g.date) === date.value);
     save.disabled = Boolean(missing || same);
@@ -129,13 +138,13 @@ function openExpense(expense, template) {
     if (before && !type.value) type.value = before.type;
     check();
   };
-  amount.oninput = date.oninput = type.onchange = person.onchange = check;
+  amount.oninput = date.oninput = type.onchange = person.onchange = individual.onchange = check;
 
   const dialog = $('dialog');
   const close = button('×', 'close', () => dialog.close());
   close.setAttribute('aria-label', t('Close'));
   const form = el('form', 'entry', el('div', 'top', el('h2', '', title), close),
-    el('div', 'grid', field('Amount, in CAD', amount), field('Date', date), field('Description', item, true), field('Category', type), field('Person', person)),
+    el('div', 'grid', field('Amount, in CAD', amount), field('Date', date), field('Description', item, true), field('Category', type), field('Person', person), ...individualField),
     suggestions, notice, save, ...(expense ? [button(t('Delete expense'), 'deleteButton', () => confirmDelete(expense, form))] : []));
   form.onsubmit = async (e) => {
     e.preventDefault();
@@ -193,7 +202,7 @@ function confirmDelete(expense, form, tab = 'Expenses') {
   });
   dialog.replaceChildren(el('div', 'entry', el('h2', 'question', t(payment ? 'Delete this payment?' : 'Delete this expense?')),
     el('div', 'name', row(expense.item || (payment ? t('Payment') : expenseTypeName(expense.type)), cadMoney(expense.amount, 2))),
-    el('p', 'sub', [expense.date.toLocaleDateString(Language.local(), { day: 'numeric', month: 'long', year: 'numeric' }), ...(payment ? [] : [expenseTypeName(expense.type)]), expense.person].join(' · ')),
+    el('p', 'sub', [expense.date.toLocaleDateString(Language.local(), { day: 'numeric', month: 'long', year: 'numeric' }), ...(payment ? [] : [expenseTypeName(expense.type)]), expense.person, ...(expense.individual ? [t('Individual')] : [])].join(' · ')),
     el('p', 'sub deleteNotice', t(payment ? 'It is also removed from the sheet, and the balance changes.' : 'It will also be removed from the sheet.')), notice, el('div', 'buttons', cancel, deleteButton)));
   cancel.focus();
 }
@@ -225,7 +234,7 @@ async function showExpense(entry, date, before) {
   state.expenseNotice = null;
   await loadSpending();
   if (!state.spending) return;
-  const saved = state.spending.spending.findLast((g) => (!before || g.row === before.row) && EXPENSE_COLUMNS.every((c) => g.raw[c] === entry[c]));
+  const saved = state.spending.spending.findLast((g) => (!before || g.row === before.row) && columnsFor('Expenses').every((c) => g.raw[c] === entry[c]));
   notifyExpense(t(before ? 'Expense updated: {0}.' : 'Expense added: {0}.', entry.Item), saved && (async () => {
     if (!before) return deleteExpense(tokenOrError(), saved.row, saved.raw);
     await updateExpense(tokenOrError(), saved.row, saved.raw, before.raw);
