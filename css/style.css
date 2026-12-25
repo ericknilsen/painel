@@ -358,7 +358,7 @@ main:not([data-section=overview]) [data-view=overview], main:not([data-section=a
   main[data-section=overview] #goal { margin: 0; }
 }
 @media (min-width: 900px) { main[data-section=overview] .hero .total { font-size: 40px; } }
-@media (min-width: 900px) { #donut { grid-template-columns: minmax(0, 1fr); } .twoColumns section > h2 { margin-top: 24px; } }
+@media (min-width: 900px) { #donut, .tripSummary .donut { grid-template-columns: minmax(0, 1fr); } .twoColumns section > h2 { margin-top: 24px; } }
 #summary { grid-column: 1 / -1; }
 .transfer { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .banks { display: flex; flex: none; gap: 8px; }
@@ -387,14 +387,17 @@ main:not([data-section=overview]) [data-view=overview], main:not([data-section=a
 
 /* Trips */
 .tripName { min-width: 0; text-align: center; overflow-wrap: anywhere; }
-.tripSummary .total { margin: 0; line-height: 1.15; }
-.tripSummary .track { height: 14px; margin: 12px 0 10px; border-radius: 7px; overflow: hidden; }
-.tripSummary .row + .row { margin-top: 4px; }
-.tripSummary > .sub { margin-top: 10px; }
-.header.tappable .plain::after { content: none; }
+.tripSummary { padding: 16px; }
+.tripSummary .donut { padding: 0; }
+.tripPeople { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.tripPeople .row + .row { margin-top: 4px; }
 .tripBar + .tripBar { margin-top: 18px; }
 .tripBar .track { height: 20px; margin: 8px 0 0; background: none; }
 .tripLegend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 18px; }
-.replace { display: block; width: 100%; min-height: 48px; margin-top: 10px; border-radius: 12px; }
+.tripActions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.addItem { display: block; width: 100%; text-align: left; font-weight: 600; }
+.drawerGroup .header .name > :last-child::after { content: ''; display: inline-block; width: 7px; height: 7px; margin: 0 3px 3px 12px; border: solid var(--ink-2); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.drawerGroup .header[aria-expanded=true] .name > :last-child::after { margin-bottom: -1px; transform: rotate(225deg); }
+.cancelMove { display: block; width: 100%; margin-top: 8px; }
 #trips .monthBar { width: auto; }
 #trips > .notice, #trips > .saved { margin: 0 0 12px; }
