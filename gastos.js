@@ -386,14 +386,12 @@ const DESENHOS = {
   perto: ['M12 3.5L22 20.5H2z', 'M12 10v4.5', 'M12 17.5v.01'],
   perigoso: ['M8 2.5h8L21.5 8v8L16 21.5H8L2.5 16V8z', 'M12 7v6', 'M12 16.5v.01'],
 };
-// As mensagens fechadas ficam guardadas neste aparelho, por mês, assunto e gravidade: se piorar, a nova aparece.
-const Fechadas = {
-  ler() { try { return JSON.parse(localStorage.getItem('fechadas')) || []; } catch { return []; } },
-  guardar(chave) { localStorage.setItem('fechadas', JSON.stringify([...new Set([...Fechadas.ler(), chave])])); },
-};
+// As mensagens fechadas, por mês, assunto e gravidade: se piorar, a nova aparece. Ao recarregar a página, todas voltam.
+const fechadas = new Set();
+localStorage.removeItem('fechadas'); // versões anteriores guardavam no aparelho
 function recado(assunto, tipo, texto) {
   const chave = assunto + ' ' + tipo;
-  if (Fechadas.ler().includes(chave)) return [];
+  if (fechadas.has(chave)) return [];
   const svg = (tag, attrs) => {
     const e = document.createElementNS('http://www.w3.org/2000/svg', tag);
     for (const k in attrs) e.setAttribute(k, attrs[k]);
@@ -401,7 +399,7 @@ function recado(assunto, tipo, texto) {
   };
   const icone = svg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' });
   icone.append(...DESENHOS[tipo].map((d) => svg('path', { d })));
-  const fechar = botao('✕', 'fecharRecado', () => { Fechadas.guardar(chave); caixa.remove(); });
+  const fechar = botao('✕', 'fecharRecado', () => { fechadas.add(chave); caixa.remove(); });
   fechar.setAttribute('aria-label', t('Fechar') + ': ' + texto);
   const caixa = el('div', 'aviso recado ' + tipo, icone, el('span', '', texto), fechar);
   return [caixa];
