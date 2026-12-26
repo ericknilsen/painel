@@ -244,7 +244,7 @@ function notifyExpense(message, onUndo, field = 'expenseNotice') {
 // Opens the month and category of the saved expense.
 async function showExpense(entry, date, before) {
   state.month = monthOf(date);
-  state.openTypes = new Set([entry.Type || 'Other']);
+  state.openTypes = new Set([currentType(entry.Type) || 'Other']);
   if (state.screen === 'spending') goToSection('month');
   state.expenseNotice = null;
   await loadSpending();

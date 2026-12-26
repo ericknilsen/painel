@@ -5,14 +5,14 @@
 // a new type or another split has to change there too.
 // Name in English, in Portuguese, color, and whether it is split in half; the others follow the household split.
 const TRIP_TYPES = {
-  Flights: ['Flights', 'Passagens', 1, true], Lodging: ['Lodging', 'Hospedagem', 2, true], Car: ['Car', 'Carro', 3, false],
+  Flights: ['Flights', 'Passagens', 1, true], Lodging: ['Lodging', 'Hospedagem', 2, true], Transportation: ['Transportation', 'Transporte', 3, false],
   Food: ['Food', 'Alimentação', 4, false], Activities: ['Activities', 'Passeios', 6, false], Other: ['Other', 'Outros', 5, false],
 };
 const TRIP_ICONS = {
   Flights: ['M10.5 13.5L3 11l1.5-1.5 7 .5L16 5.5c1-1 2.6-1.4 3.3-.8.6.7.2 2.3-.8 3.3L14 12.5l.5 7L13 21z', 'M8 15l-3 3'],
   Lodging: ['M3 5v14', 'M3 16h18v3', 'M21 16v-3a3 3 0 0 0-3-3h-7v6', 'M7 12v.01'],
-  Car: EXPENSE_ICONS.Car,
-  Food: ['M7 3v18', 'M4 3v5a3 3 0 0 0 6 0V3', 'M17 21v-7h-2.5V7c0-2.5 1-4 2.5-4z'],
+  Transportation: EXPENSE_ICONS.Transportation,
+  Food: EXPENSE_ICONS.Food,
   Activities: ['M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z', 'M15.5 8.5l-2 5-5 2 2-5z'],
   Other: EXPENSE_ICONS.Other,
 };
@@ -55,7 +55,7 @@ function buildTrips(tripRows, itemRows, aggregate, averages) {
     const trip = trips.find((v) => sameName(v.name, cellText(l.Trip)));
     const amount = cellNumber(l.Value);
     if (!trip || amount === null) { lost++; return; }
-    const type = cellText(l.Type);
+    const type = currentType(cellText(l.Type));
     const date = dateFromSheet(l.Date);
     trip.items.push({ trip, month: monthOf(date || trip.date), type: Object.hasOwn(TRIP_TYPES, type) ? type : 'Other', item: cellText(l.Item), amount, person: cellText(l.Person), date,
       individual: /^yes$/i.test(cellText(l.Individual)), row: l._row, raw: rawOf(l, ITEM_COLUMNS) });
@@ -462,7 +462,7 @@ const confirmDeleteTrip = (trip, form) => confirmTripDelete(form, t('Delete this
 // ---- Moving an expense from the Spending screen to a trip ----
 
 const NEW_TRIP = ' '; // not a possible name: names are trimmed
-const TYPE_IN_TRIP = { Groceries: 'Food', Car: 'Car' };
+const TYPE_IN_TRIP = { Food: 'Food', Transportation: 'Transportation' };
 
 // Replaces the expense form. The payer, date and individual mark go along, so the settlement only changes if the split does.
 function openMove(expense, form) {

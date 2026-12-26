@@ -1,13 +1,19 @@
 // Spending screen: reads the CONFIG.spending spreadsheet, shared by two people, always in CAD. expense-form.js does the writing.
-const EXPENSE_TYPES = { House: ['House', 'Casa', 1], Groceries: ['Groceries', 'Mercado', 2], Car: ['Car', 'Carro', 3], Utilities: ['Utilities', 'Contas', 4], Other: ['Other', 'Outros', 5] };
+const EXPENSE_TYPES = {
+  Housing: ['Housing', 'Moradia', 1], Food: ['Food', 'Alimentação', 2], Transportation: ['Transportation', 'Transporte', 3],
+  Utilities: ['Utilities', 'Contas', 4], Other: ['Other', 'Outros', 5],
+};
+// Names the categories had before; a row that still has one counts in the new category.
+const OLD_TYPES = { House: 'Housing', Groceries: 'Food', Car: 'Transportation' };
+const currentType = (type) => (Object.hasOwn(OLD_TYPES, type) ? OLD_TYPES[type] : type);
 // Trips come in as one more category of the totals; their items are only on the Trips screen.
 const TRIPS = '(trips)';
 const expenseTypeName = (type) => (type === TRIPS ? t('Trips') : Object.hasOwn(EXPENSE_TYPES, type) ? EXPENSE_TYPES[type][Language.current === 'pt' ? 1 : 0] : type);
 // Each category has an icon in its own color; the ones not listed use the tag.
 const EXPENSE_ICONS = {
-  House: ['M3 11.5L12 4l9 7.5', 'M5.5 9.5V20h13V9.5', 'M10 20v-5.5h4V20'],
-  Groceries: ['M2.5 4h2.6l2.4 11h10.3l2.2-8H6', 'M9 19.5v.01', 'M16.5 19.5v.01'],
-  Car: ['M3.5 17v-4.5L6 6.5h12l2.5 6V17z', 'M3.5 12.5h17', 'M6.5 17v2.5', 'M17.5 17v2.5'],
+  Housing: ['M3 11.5L12 4l9 7.5', 'M5.5 9.5V20h13V9.5', 'M10 20v-5.5h4V20'],
+  Food: ['M7 3v18', 'M4 3v5a3 3 0 0 0 6 0V3', 'M17 21v-7h-2.5V7c0-2.5 1-4 2.5-4z'],
+  Transportation: ['M3.5 17v-4.5L6 6.5h12l2.5 6V17z', 'M3.5 12.5h17', 'M6.5 17v2.5', 'M17.5 17v2.5'],
   Utilities: ['M13 2.5L5 13.5h6l-1 8 8-11h-6z'],
   Other: ['M3.5 3.5h8l9 9-8 8-9-9z', 'M8 8v.01'],
 };
@@ -61,7 +67,7 @@ function buildSpending(tabs) {
     const amount = cellNumber(l.Value);
     const date = dateFromSheet(l.Date);
     if (amount === null || !date) { skipped++; return []; }
-    return [{ type: cellText(l.Type) || 'Other', item: cellText(l.Item), person: cellText(l.Person), amount, date, month: monthOf(date), individual: /^yes$/i.test(cellText(l[INDIVIDUAL])),
+    return [{ type: currentType(cellText(l.Type)) || 'Other', item: cellText(l.Item), person: cellText(l.Person), amount, date, month: monthOf(date), individual: /^yes$/i.test(cellText(l[INDIVIDUAL])),
       row: l._row, raw: { Type: l.Type, Item: l.Item, Value: l.Value, Person: l.Person, Date: l.Date, [INDIVIDUAL]: l[INDIVIDUAL] } }];
   };
   const filledIn = (l) => cellText(l.Item) || cellText(l.Value);
