@@ -391,6 +391,7 @@ main:not([data-section=overview]) [data-view=overview], main:not([data-section=a
 .tripSummary .donut { padding: 0; }
 .tripPeople { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 .tripPeople .row + .row { margin-top: 4px; }
+.tripPeople .row.perDay { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 .tripBar + .tripBar { margin-top: 18px; }
 .tripBar .track { height: 20px; margin: 8px 0 0; background: none; }
 .tripLegend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 18px; }
