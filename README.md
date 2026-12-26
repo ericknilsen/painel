@@ -108,6 +108,7 @@ flowchart TB
 
 - The cost of each trip by type and what each person pays: flights and lodging are split in half, everything else follows the household split.
 - Each category holds its own expenses. An expense entered in Household spending can be moved to a trip, keeping who paid.
+- With an end date, the cost per day, counting the first and the last day.
 - A chart comparing the trips, in total or for one person.
 - Trip expenses with a payer count in the settlement, each with its own split.
 - Trip expenses count in the spending totals, in the month of their own date and in a color of their own on the chart, and in each person's average and goal. The individual items stay on this screen.
