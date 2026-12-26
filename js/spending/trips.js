@@ -16,11 +16,14 @@ const TRIP_ICONS = {
   Activities: ['M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z', 'M15.5 8.5l-2 5-5 2 2-5z'],
   Other: EXPENSE_ICONS.Other,
 };
-const TRIP_COLUMNS = ['Trip', 'Date'];
+const TRIP_COLUMNS = ['Trip', 'Date', 'End'];
 const ITEM_COLUMNS = ['Trip', 'Type', 'Item', 'Value', 'Person', 'Date', 'Individual'];
 const tripTypeName = (type) => TRIP_TYPES[type][Language.current === 'pt' ? 1 : 0];
 const tripIcon = (type) => strokes(TRIP_ICONS[type], 'expenseIcon c' + TRIP_TYPES[type][2]);
 const tripMonth = (trip, options = { month: 'long', year: 'numeric' }) => monthName(trip.month, options);
+// Days of the trip, counting the first and the last; null without an end date.
+const tripDays = (trip) => (trip.end ? Math.round((trip.end - trip.date) / 864e5) + 1 : null);
+const daysText = (n) => (n === 1 ? t('1 day') : t('{0} days', n));
 const sameName = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
 const tripItems = () => (state.trips?.trips || []).flatMap((v) => v.items);
 const tripSpending = () => tripItems().map((i) => ({ type: TRIPS, item: '', amount: i.amount, person: i.person, individual: i.individual, date: i.date || i.trip.date, month: i.month, source: i, trip: i.trip }));
@@ -42,7 +45,9 @@ function buildTrips(tripRows, itemRows, aggregate, averages) {
   const trips = readTab(tripRows, 'Trips', TRIP_COLUMNS, warnings).filter(filledIn(TRIP_COLUMNS)).flatMap((l) => {
     const date = dateFromSheet(l.Date);
     if (!date || !cellText(l.Trip)) { skipped++; return []; }
-    return [{ name: cellText(l.Trip), date, month: monthOf(date), items: [], row: l._row, raw: rawOf(l, TRIP_COLUMNS) }];
+    const end = dateFromSheet(l.End);
+    if (end && end < date) warnings.push(['The end date of {0} is before the start, so there is no cost per day.', cellText(l.Trip)]);
+    return [{ name: cellText(l.Trip), date, end: end && end >= date ? end : null, month: monthOf(date), items: [], row: l._row, raw: rawOf(l, TRIP_COLUMNS) }];
   }).sort((a, b) => a.date - b.date || a.row - b.row);
   if (skipped) warnings.push(['Trips with no name or date, left out: {0}', skipped]);
   let lost = 0;
@@ -148,7 +153,8 @@ function tripDetails({ trips, shares }, trip) {
     b.disabled = !to;
     return b;
   };
-  const day = trip.date.toLocaleDateString(Language.local(), { day: 'numeric', month: 'long', year: 'numeric' });
+  const day = new Intl.DateTimeFormat(Language.local(), { day: 'numeric', month: 'long', year: 'numeric' }).formatRange(trip.date, trip.end || trip.date);
+  const days = tripDays(trip);
   const heading = el('div', 'month', arrow('‹', 'Previous trip', trips[k - 1]), el('div', 'tripName', el('div', 'name', trip.name), el('div', 'sub', day)), arrow('›', 'Next trip', trips[k + 1]));
   const types = Object.keys(TRIP_TYPES).map((type) => ({ type, amount: tripAmount(trip, type), color: 'c' + TRIP_TYPES[type][2] })).filter((p) => p.amount > 0).sort((a, b) => b.amount - a.amount);
   const selected = types.find((p) => p.type === state.tripType);
@@ -159,7 +165,8 @@ function tripDetails({ trips, shares }, trip) {
   };
   const summary = el('div', 'box tripSummary',
     types.length ? el('div', 'donut withMarks', ...donutParts(types, selected, open, tripTypeName, tripIcon, t('Total'))) : el('p', 'sub', t('No expenses on this trip yet.')),
-    el('div', 'tripPeople', ...shares.map((p) => row(p.name, cadMoney(tripAmount(trip, null, p, shares), 2), 'name'))),
+    el('div', 'tripPeople', ...shares.map((p) => row(p.name, cadMoney(tripAmount(trip, null, p, shares), 2), 'name')),
+      ...(days ? [row(t('Cost per day') + ' · ' + daysText(days), cadMoney(trip.total / days, 2), 'perDay')] : [])),
     el('div', 'tripActions', button(t('Edit trip'), 'action soft', () => openTrip(trip)), button(t('Add trip'), 'action soft', () => openTrip())));
   const list = el('div', 'box', ...Object.keys(TRIP_TYPES).map((type) => {
     const v = tripAmount(trip, type);
@@ -203,7 +210,7 @@ function compareTrips({ trips, shares }) {
   const used = Object.keys(TRIP_TYPES).filter((type) => trips.some((v) => tripAmount(v, type) > 0));
   const bars = [...trips].reverse().map((trip) => {
     const b = button('', 'tappable', () => { state.trip = trip.name; state.openTripTypes.clear(); goToSection('trip'); });
-    b.append(row(trip.name, cadMoney(totals.get(trip)), 'name'), el('div', 'sub', tripMonth(trip)));
+    b.append(row(trip.name, cadMoney(totals.get(trip)), 'name'), el('div', 'sub', [tripMonth(trip), ...(tripDays(trip) ? [daysText(tripDays(trip)), t('{0} per day', cadMoney(totals.get(trip) / tripDays(trip)))] : [])].join(' · ')));
     return el('div', 'tripBar', b, tripBar(trip, largest, person, shares));
   });
   const average = [...totals.values()].reduce((s, v) => s + v, 0) / trips.length;
@@ -266,7 +273,7 @@ const selectOf = (options, value) => { const e = el('select', '', ...options.map
 function dateInput(value) {
   const e = el('input');
   e.type = 'date';
-  e.value = toDateInput(value);
+  e.value = value ? toDateInput(value) : '';
   return e;
 }
 function textInput(value, placeholder) {
@@ -348,18 +355,22 @@ function openItem(item, type) {
 function openTrip(trip) {
   const name = textInput(trip?.name || '', t('Where to?'));
   const date = dateInput(trip?.date || new Date());
-  const readForm = () => ({ Trip: name.value.trim(), Date: trip && date.value === toDateInput(trip.date) ? trip.raw.Date : date.value ? toDateNumber(date.value) : '' });
+  const end = dateInput(trip?.end);
+  // A date that was not touched stays exactly as it is in the sheet.
+  const dateOf = (input, before, raw) => (trip && input.value === (before ? toDateInput(before) : '') ? raw : input.value ? toDateNumber(input.value) : '');
+  const readForm = () => ({ Trip: name.value.trim(), Date: dateOf(date, trip?.date, trip?.raw.Date), End: dateOf(end, trip?.end, trip?.raw.End) });
   const save = el('button', 'signIn', t(trip ? 'Save' : 'Add trip'));
   const hint = el('p', 'sub');
   const check = () => {
     const entry = readForm();
-    hint.textContent = tripProblem(entry.Trip, date.value, trip);
+    end.min = date.value;
+    hint.textContent = tripProblem(entry.Trip, date.value, trip) || (end.value && end.value < date.value ? t('The end date is before the start.') : '');
     save.disabled = Boolean(hint.textContent || (trip && TRIP_COLUMNS.every((c) => entry[c] === trip.raw[c])));
   };
-  name.oninput = date.oninput = check;
+  name.oninput = date.oninput = end.oninput = check;
   let entry;
   const form = tripDialog(t(trip ? 'Edit trip' : 'Add trip'), (notice) => [
-    el('div', 'grid', tripField(t('Trip'), name, true), tripField(t('Start date'), date, true)), hint, notice, save,
+    el('div', 'grid', tripField(t('Trip'), name, true), tripField(t('Start date'), date), tripField(t('End date'), end)), hint, notice, save,
     ...(trip ? [button(t('Delete trip'), 'deleteButton', () => confirmDeleteTrip(trip, form))] : [])],
   (token) => {
     entry = readForm();
@@ -480,7 +491,7 @@ function openMove(expense, form) {
   async (token) => {
     const isNew = trip.value === NEW_TRIP;
     entry = { Trip: isNew ? name.value.trim() : trip.value, Type: kind.value, Item: expense.item, Value: expense.amount, Person: expense.person, Date: toDateNumber(toDateInput(expense.date)), Individual: expense.individual ? 'Yes' : '' };
-    await moveToTrip(token, expense, entry, isNew && { Trip: entry.Trip, Date: toDateNumber(date.value) });
+    await moveToTrip(token, expense, entry, isNew && { Trip: entry.Trip, Date: toDateNumber(date.value), End: '' });
   },
   () => {
     state.lastMove = state.trip = entry.Trip;

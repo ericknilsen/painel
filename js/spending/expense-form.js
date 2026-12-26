@@ -27,6 +27,7 @@ async function prepareExpense(token, row, from, tab = 'Expenses') {
 }
 
 const expenseCell = (v) => (v === '' ? {} : { userEnteredValue: typeof v === 'number' ? { numberValue: v } : { stringValue: v } });
+const isDateColumn = (c) => c === 'Date' || c === 'End';
 const DATE_FORMAT = { userEnteredFormat: { numberFormat: { type: 'DATE', pattern: 'd/m/yyyy' } } };
 const sendExpense = (token, requests, tab) => requestSheet(token, ':batchUpdate', { method: 'POST', body: JSON.stringify({ requests }) }, spreadsheetFor(tab));
 
@@ -37,7 +38,7 @@ function appendRows({ sheetId, column }, entries, tab) {
   const columns = columnsFor(tab);
   const rows = entries.map((entry) => {
     const values = Array.from({ length: Math.max(...columns.map(column)) + 1 }, () => ({}));
-    columns.forEach((c) => { values[column(c)] = { ...expenseCell(entry[c]), ...(c === 'Date' ? DATE_FORMAT : {}) }; });
+    columns.forEach((c) => { values[column(c)] = { ...expenseCell(entry[c]), ...(isDateColumn(c) ? DATE_FORMAT : {}) }; });
     return { values };
   });
   return { appendCells: { sheetId, rows, fields: 'userEnteredValue,userEnteredFormat.numberFormat' } };
@@ -50,7 +51,7 @@ async function updateExpense(token, row, from, to, tab = 'Expenses') {
 
 function cellUpdates({ sheetId, column }, row, from, to, tab) {
   return columnsFor(tab).filter((c) => to[c] !== from[c]).map((c) => {
-    const date = c === 'Date' && typeof to[c] === 'number' && typeof from[c] !== 'number';
+    const date = isDateColumn(c) && typeof to[c] === 'number' && typeof from[c] !== 'number';
     return { updateCells: {
       range: { sheetId, startRowIndex: row - 1, endRowIndex: row, startColumnIndex: column(c), endColumnIndex: column(c) + 1 },
       rows: [{ values: [{ ...expenseCell(to[c]), ...(date ? DATE_FORMAT : {}) }] }],
