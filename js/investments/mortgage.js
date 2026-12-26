@@ -38,7 +38,7 @@ function renderExtras() {
   const [latest] = extras;
   const record = button(t('Add extra payment'), 'action', () => {
     state.expenseNotice = null;
-    openExpense(null, { type: 'House', item: latest?.item || 'Mortgage Extra', amount: latest?.amount, person: latest?.person, date: nextExtra(latest) });
+    openExpense(null, { type: 'Housing', item: latest?.item || 'Mortgage Extra', amount: latest?.amount, person: latest?.person, date: nextExtra(latest) });
   });
   // On the Spending screen, the notice with Undo appears there.
   const notice = state.expenseNotice && state.screen === 'investments' ? [state.expenseNotice] : [];
