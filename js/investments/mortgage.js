@@ -24,7 +24,8 @@ async function fetchMortgage(token) {
   renderMortgage();
   if (state.spending) return;
   // Extra payments are stored with the spending. Without them, the section just leaves that part out.
-  const spending = await readSpending(token).catch(() => null);
+  // The trips come along: the Spending screen will use what is read here, and its settlement needs them.
+  const [spending] = await Promise.all([readSpending(token), state.trips || fetchTrips(token)]).catch(() => [null]);
   state.spending ||= spending;
   renderExtras();
 }
