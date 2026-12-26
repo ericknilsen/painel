@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 1128" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','Helvetica Neue',Arial,sans-serif" role="img"><title>The payday email</title><desc>Every morning Apps Script checks whether it is a payday and emails that person the settlement and their own retirement plan.</desc><defs>
+<filter id="s" x="-10%" y="-20%" width="120%" height="150%"><feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#000" flood-opacity="0.35"/></filter><pattern id="g" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.3" fill="#1D2230"/></pattern>
+<marker id="gh" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M1 1L9 5 1 9z" fill="#A98BF5" stroke="#A98BF5" stroke-linejoin="round"/></marker>
+<marker id="gc" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M1 1L9 5 1 9z" fill="#6FA0FF" stroke="#6FA0FF" stroke-linejoin="round"/></marker>
+<marker id="gd" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M1 1L9 5 1 9z" fill="#3CC78A" stroke="#3CC78A" stroke-linejoin="round"/></marker>
+<marker id="gf" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M1 1L9 5 1 9z" fill="#F2B13C" stroke="#F2B13C" stroke-linejoin="round"/></marker>
+<marker id="as_" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M1 1L9 5 1 9z" fill="#FF8A5C" stroke="#FF8A5C" stroke-linejoin="round"/></marker>
+<marker id="p" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M1 1L9 5 1 9z" fill="#3CC3DB" stroke="#3CC3DB" stroke-linejoin="round"/></marker>
+</defs><rect x="1" y="1" width="918" height="1126" rx="28" fill="#10131B" stroke="#262C3A" stroke-width="2"/><rect x="1" y="1" width="918" height="1126" rx="28" fill="url(#g)"/>
+<rect x="44" y="36" width="500" height="116" rx="22" fill="#1C212D" filter="url(#s)"/>
+<circle cx="114" cy="94.0" r="46" fill="#FF8A5C" fill-opacity=".18"/><circle cx="152" cy="62.0" r="5" fill="#FF8A5C" fill-opacity=".55"/><circle cx="73" cy="121.0" r="3.5" fill="#FF8A5C" fill-opacity=".55"/>
+<g transform="translate(82 62.0) scale(1)" stroke-linecap="round" stroke-linejoin="round">
+<circle cx="32" cy="30" r="12" fill="#F2B13C" />
+<path d="M32 7v5M14.500 12.500l3.500 3.500M49.500 12.500L46 16M8 30h5M51 30h5" fill="none" stroke="#F2B13C" stroke-width="4"/>
+<rect x="4" y="42" width="56" height="16" rx="8" fill="#FF8A5C" />
+<path d="M14 50h18M40 50h10" fill="none" stroke="#1C212D" stroke-width="3.5"/>
+</g>
+<text x="184" y="89.0" font-size="22" font-weight="700" fill="#F1F3F9" text-anchor="start">Apps Script wakes up</text>
+<text x="184" y="115.0" font-size="18" font-weight="400" fill="#A6AFC2" text-anchor="start">every morning, dashboard closed</text>
+<path d="M294 158V216" fill="none" stroke="#FF8A5C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#as_)"/>
+<rect x="44" y="224" width="500" height="116" rx="22" fill="#1C212D" filter="url(#s)"/>
+<rect x="44" y="224" width="500" height="116" rx="22" fill="#F2B13C" fill-opacity=".12" stroke="#F2B13C" stroke-width="2.5" stroke-dasharray="7 7"/>
+<circle cx="114" cy="282.0" r="46" fill="#F2B13C" fill-opacity=".18"/><circle cx="152" cy="250.0" r="5" fill="#F2B13C" fill-opacity=".55"/><circle cx="73" cy="309.0" r="3.5" fill="#F2B13C" fill-opacity=".55"/>
+<g transform="translate(82 250.0) scale(1)" stroke-linecap="round" stroke-linejoin="round">
+<rect x="6" y="10" width="52" height="48" rx="8" fill="#1C212D" stroke="#F2B13C" stroke-width="3"/>
+<path d="M6 25v-7a8 8 0 018-8h36a8 8 0 018 8v7z" fill="#F2B13C"/>
+<path d="M19 5v9M45 5v9" fill="none" stroke="#F1F3F9" stroke-width="4"/>
+<rect x="13.0" y="31" width="7" height="7" rx="2" fill="#2B3140" />
+<rect x="13.0" y="43" width="7" height="7" rx="2" fill="#2B3140" />
+<rect x="23.5" y="31" width="7" height="7" rx="2" fill="#2B3140" />
+<rect x="23.5" y="43" width="7" height="7" rx="2" fill="#2B3140" />
+<rect x="34.0" y="31" width="7" height="7" rx="2" fill="#2B3140" />
+<rect x="34.0" y="43" width="7" height="7" rx="2" fill="#FF8A5C" />
+<rect x="44.5" y="31" width="7" height="7" rx="2" fill="#2B3140" />
+<rect x="44.5" y="43" width="7" height="7" rx="2" fill="#2B3140" />
+</g>
+<text x="184" y="277.0" font-size="22" font-weight="700" fill="#F1F3F9" text-anchor="start">Is it a payday?</text>
+<text x="184" y="303.0" font-size="18" font-weight="400" fill="#A6AFC2" text-anchor="start">every 14 days, one date per person</text>
+<path d="M294 346V404" fill="none" stroke="#3CC78A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#gd)"/>
+<rect x="266.0" y="353.0" width="56" height="30" rx="15" fill="#3CC78A" stroke="#10131B" stroke-width="3"/>
+<text x="294" y="374.0" font-size="17" font-weight="700" fill="#10131B" text-anchor="middle">yes</text>
+<path d="M552 282.0H636" fill="none" stroke="#FF8A5C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#as_)"/>
+<rect x="567.0" y="267.0" width="46" height="30" rx="15" fill="#FF8A5C" stroke="#10131B" stroke-width="3"/>
+<text x="590" y="288.0" font-size="17" font-weight="700" fill="#10131B" text-anchor="middle">no</text>
+<rect x="646" y="198.0" width="230" height="168" rx="22" fill="#1C212D" filter="url(#s)"/>
+<circle cx="761.0" cy="256.0" r="40.48" fill="#3CC78A" fill-opacity=".18"/><circle cx="794.44" cy="227.84" r="4.4" fill="#3CC78A" fill-opacity=".55"/><circle cx="724.92" cy="279.76" r="3.08" fill="#3CC78A" fill-opacity=".55"/>
+<g transform="translate(732.84 227.84) scale(0.88)" stroke-linecap="round" stroke-linejoin="round">
+<circle cx="32" cy="32" r="27" fill="#3CC78A" />
+<path d="M20 33l8.500 8.500L45 24" fill="none" stroke="#1C212D" stroke-width="6"/>
+</g>
+<text x="761.0" y="324.0" font-size="20" font-weight="700" fill="#F1F3F9" text-anchor="middle">Sends nothing</text>
+<text x="761.0" y="350.0" font-size="18" font-weight="400" fill="#A6AFC2" text-anchor="middle">until the next one</text>
+<rect x="44" y="412" width="500" height="116" rx="22" fill="#1C212D" filter="url(#s)"/>
+<circle cx="114" cy="470.0" r="46" fill="#3CC78A" fill-opacity=".18"/><circle cx="152" cy="438.0" r="5" fill="#3CC78A" fill-opacity=".55"/><circle cx="73" cy="497.0" r="3.5" fill="#3CC78A" fill-opacity=".55"/>
+<g transform="translate(82 438.0) scale(1)" stroke-linecap="round" stroke-linejoin="round">
+<rect x="5" y="54" width="16" height="6" rx="3" fill="#F2B13C" />
+<rect x="5" y="47" width="16" height="6" rx="3" fill="#F2B13C" />
+<rect x="5" y="40" width="16" height="6" rx="3" fill="#F2B13C" />
+<rect x="24" y="54" width="16" height="6" rx="3" fill="#F2B13C" />
+<rect x="24" y="47" width="16" height="6" rx="3" fill="#F2B13C" />
+<rect x="24" y="40" width="16" height="6" rx="3" fill="#F2B13C" />
+<rect x="24" y="33" width="16" height="6" rx="3" fill="#F2B13C" />
+<rect x="24" y="26" width="16" height="6" rx="3" fill="#F2B13C" />
+<rect x="43" y="54" width="16" height="6" rx="3" fill="#3CC78A" />
+<rect x="43" y="47" width="16" height="6" rx="3" fill="#3CC78A" />
+<rect x="43" y="40" width="16" height="6" rx="3" fill="#3CC78A" />
+<rect x="43" y="33" width="16" height="6" rx="3" fill="#3CC78A" />
+<rect x="43" y="26" width="16" height="6" rx="3" fill="#3CC78A" />
+<rect x="43" y="19" width="16" height="6" rx="3" fill="#3CC78A" />
+<path d="M8 24L24 14l10 4L54 4" fill="none" stroke="#3CC78A" stroke-width="3.5"/>
+</g>
+<text x="184" y="453.0" font-size="22" font-weight="700" fill="#F1F3F9" text-anchor="start">Reads two spreadsheets</text>
+<text x="184" y="479.0" font-size="18" font-weight="400" fill="#A6AFC2" text-anchor="start">the settlement and that person’s</text>
+<text x="184" y="503.0" font-size="18" font-weight="400" fill="#A6AFC2" text-anchor="start">retirement plan</text>
+<path d="M294 534V592" fill="none" stroke="#3CC78A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#gd)"/>
+<rect x="44" y="600" width="500" height="116" rx="22" fill="#1C212D" filter="url(#s)"/>
+<rect x="44" y="600" width="500" height="116" rx="22" fill="#F2B13C" fill-opacity=".12" stroke="#F2B13C" stroke-width="2.5" stroke-dasharray="7 7"/>
+<circle cx="114" cy="658.0" r="46" fill="#F2B13C" fill-opacity=".18"/><circle cx="152" cy="626.0" r="5" fill="#F2B13C" fill-opacity=".55"/><circle cx="73" cy="685.0" r="3.5" fill="#F2B13C" fill-opacity=".55"/>
+<g transform="translate(82 626.0) scale(1)" stroke-linecap="round" stroke-linejoin="round">
+<rect x="6" y="8" width="48" height="46" rx="7" fill="#1C212D" stroke="#F2B13C" stroke-width="3"/>
+<path d="M6 20V15a7 7 0 017-7h34a7 7 0 017 7v5z" fill="#F2B13C"/>
+<path d="M7 31.5h46M7 42.500h46M22 21v32M38 21v32" fill="none" stroke="#F2B13C" stroke-width="1.8"/>
+</g>
+<text x="184" y="653.0" font-size="22" font-weight="700" fill="#F1F3F9" text-anchor="start">Did every value load?</text>
+<text x="184" y="679.0" font-size="18" font-weight="400" fill="#A6AFC2" text-anchor="start">a wrong amount is never sent</text>
+<path d="M294 722V780" fill="none" stroke="#3CC78A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#gd)"/>
+<rect x="266.0" y="729.0" width="56" height="30" rx="15" fill="#3CC78A" stroke="#10131B" stroke-width="3"/>
+<text x="294" y="750.0" font-size="17" font-weight="700" fill="#10131B" text-anchor="middle">yes</text>
+<path d="M552 658.0H636" fill="none" stroke="#FF8A5C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#as_)"/>
+<rect x="567.0" y="643.0" width="46" height="30" rx="15" fill="#FF8A5C" stroke="#10131B" stroke-width="3"/>
+<text x="590" y="664.0" font-size="17" font-weight="700" fill="#10131B" text-anchor="middle">no</text>
+<rect x="646" y="574.0" width="230" height="168" rx="22" fill="#1C212D" filter="url(#s)"/>
+<circle cx="761.0" cy="632.0" r="40.48" fill="#FF8A5C" fill-opacity=".18"/><circle cx="794.44" cy="603.84" r="4.4" fill="#FF8A5C" fill-opacity=".55"/><circle cx="724.92" cy="655.76" r="3.08" fill="#FF8A5C" fill-opacity=".55"/>
+<g transform="translate(732.84 603.84) scale(0.88)" stroke-linecap="round" stroke-linejoin="round">
+<circle cx="32" cy="32" r="27" fill="#FF8A5C" />
+<circle cx="32" cy="32" r="20" fill="#1C212D" />
+<path d="M32 20v12l8 6" fill="none" stroke="#F1F3F9" stroke-width="4"/>
+</g>
+<text x="761.0" y="700.0" font-size="20" font-weight="700" fill="#F1F3F9" text-anchor="middle">Tries again</text>
+<text x="761.0" y="726.0" font-size="18" font-weight="400" fill="#A6AFC2" text-anchor="middle">for two more days</text>
+<rect x="44" y="788" width="500" height="116" rx="22" fill="#1C212D" filter="url(#s)"/>
+<circle cx="114" cy="846.0" r="46" fill="#6FA0FF" fill-opacity=".18"/><circle cx="152" cy="814.0" r="5" fill="#6FA0FF" fill-opacity=".55"/><circle cx="73" cy="873.0" r="3.5" fill="#6FA0FF" fill-opacity=".55"/>
+<g transform="translate(82 814.0) scale(1)" stroke-linecap="round" stroke-linejoin="round">
+<rect x="3" y="13" width="58" height="41" rx="7" fill="#1C212D" stroke="#6FA0FF" stroke-width="3"/>
+<path d="M5 17l27 21 27-21" fill="none" stroke="#6FA0FF" stroke-width="3.5"/>
+<circle cx="53" cy="14" r="10" fill="#FF8A5C" stroke="#1C212D" stroke-width="3"/>
+<path d="M53 9.500v5M53 18.500v.01" fill="none" stroke="#10131B" stroke-width="3"/>
+</g>
+<text x="184" y="841.0" font-size="22" font-weight="700" fill="#F1F3F9" text-anchor="start">The email goes out</text>
+<text x="184" y="867.0" font-size="18" font-weight="400" fill="#A6AFC2" text-anchor="start">only to that person</text>
+<path d="M294 910V968" fill="none" stroke="#6FA0FF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#gc)"/>
+<rect x="44" y="976" width="500" height="116" rx="22" fill="#1C212D" filter="url(#s)"/>
+<circle cx="114" cy="1034.0" r="46" fill="#FF8A5C" fill-opacity=".18"/><circle cx="152" cy="1002.0" r="5" fill="#FF8A5C" fill-opacity=".55"/><circle cx="73" cy="1061.0" r="3.5" fill="#FF8A5C" fill-opacity=".55"/>
+<g transform="translate(82 1002.0) scale(1)" stroke-linecap="round" stroke-linejoin="round">
+<circle cx="32" cy="21" r="13" fill="#FF8A5C" />
+<path d="M7 60c0-15 11-23 25-23s25 8 25 23z" fill="#FF8A5C"/>
+<path d="M24 38l8 9 8-9z" fill="#1C212D"/>
+<path d="M27 22.500c2.500 3 7.500 3 10 0" fill="none" stroke="#1C212D" stroke-width="2.5"/>
+</g>
+<text x="184" y="1017.0" font-size="22" font-weight="700" fill="#F1F3F9" text-anchor="start">They know where they stand</text>
+<text x="184" y="1043.0" font-size="18" font-weight="400" fill="#A6AFC2" text-anchor="start">what to pay or receive, and</text>
+<text x="184" y="1067.0" font-size="18" font-weight="400" fill="#A6AFC2" text-anchor="start">how long until retirement</text>
+</svg>

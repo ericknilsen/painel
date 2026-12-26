@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 950" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','Helvetica Neue',Arial,sans-serif" role="img">
-<title>Dashboard components</title><desc>GitHub delivers the page to the browser. The dashboard signs in through Google Cloud and, using the Google Sheets API, works with three private spreadsheets. GOOGLEFINANCE brings the prices and Apps Script saves the history every month.</desc><defs>
+<title>Dashboard components</title><desc>GitHub delivers the page to the browser. The dashboard signs in through Google Cloud and, using the Google Sheets API, works with the private spreadsheets in Google Drive. GOOGLEFINANCE brings the prices. Apps Script saves the history every month and sends the payday email.</desc><defs>
 <filter id="s" x="-10%" y="-20%" width="120%" height="150%"><feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#000" flood-opacity="0.1"/></filter>
 <pattern id="g" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.300" fill="#E6E9F2"/></pattern>
 <marker id="gh" viewBox="0 0 10 10" refX="7.500" refY="5" markerWidth="5.500" markerHeight="5.500" orient="auto-start-reverse"><path d="M1 1L9 5 1 9z" fill="#7C4DDB" stroke="#7C4DDB" stroke-linejoin="round"/></marker>
@@ -63,39 +63,46 @@
 <path d="M424 402L448 392L474 396L500 378L526 382L552 362L576 352L576 412L424 412z" fill="#0E8FA8" fill-opacity=".18"/><path d="M424 402L448 392L474 396L500 378L526 382L552 362L576 352" fill="none" stroke="#0E8FA8" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/><circle cx="576" cy="352" r="5" fill="#0E8FA8"/>
 <text x="500" y="476" font-size="18" font-weight="700" fill="#1B2030" text-anchor="middle">The dashboard, in your browser</text>
 <text x="500" y="498" font-size="14" font-weight="400" fill="#5B6478" text-anchor="middle">no server of its own</text>
-<rect x="36" y="540" width="928" height="190" rx="22" fill="#12905A" fill-opacity="0.09" stroke="#12905A" stroke-opacity=".45" stroke-width="1.500"/>
+<rect x="36" y="540" width="928" height="172" rx="22" fill="#12905A" fill-opacity="0.09" stroke="#12905A" stroke-opacity=".45" stroke-width="1.500"/>
 <rect x="54" y="558" width="42" height="42" rx="12" fill="#12905A"/>
 <path transform="translate(63 567) scale(1.0)" d="M3 6.500h6l2 2.500h10v10.500H3z" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="108" y="577" font-size="20" font-weight="700" fill="#1B2030" text-anchor="start">Google Drive</text>
 <text x="108" y="597" font-size="14" font-weight="400" fill="#5B6478" text-anchor="start">private spreadsheets: the database</text>
-<rect x="58" y="626" width="274" height="82" rx="14" fill="#FFFFFF" filter="url(#s)"/>
-<rect x="70" y="639" width="36" height="36" rx="10" fill="#12905A" fill-opacity=".16"/>
-<path transform="translate(78 647) scale(0.8333333333333334)" d="M2.500 4h2.600l2.400 11h10.300l2.200-8H6M9 19.500v.01M16.500 19.500v.01" fill="none" stroke="#12905A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="116" y="655" font-size="16" font-weight="650" fill="#1B2030" text-anchor="start">Household spending</text>
-<text x="116" y="674" font-size="14" font-weight="400" fill="#5B6478" text-anchor="start">a single one, shared</text>
-<text x="116" y="692" font-size="14" font-weight="400" fill="#5B6478" text-anchor="start">by both people</text>
-<rect x="363" y="626" width="274" height="82" rx="14" fill="#FFFFFF" filter="url(#s)"/>
-<rect x="375" y="639" width="36" height="36" rx="10" fill="#12905A" fill-opacity=".16"/>
-<path transform="translate(383 647) scale(0.8333333333333334)" d="M4 20h16M6.500 20v-7M12 20V5M17.500 20v-10" fill="none" stroke="#12905A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="421" y="655" font-size="16" font-weight="650" fill="#1B2030" text-anchor="start">Investments</text>
-<text x="421" y="674" font-size="14" font-weight="400" fill="#5B6478" text-anchor="start">one spreadsheet</text>
-<text x="421" y="692" font-size="14" font-weight="400" fill="#5B6478" text-anchor="start">per person</text>
-<rect x="668" y="626" width="274" height="82" rx="14" fill="#FFFFFF" filter="url(#s)"/>
-<rect x="680" y="639" width="36" height="36" rx="10" fill="#12905A" fill-opacity=".16"/>
-<path transform="translate(688 647) scale(0.8333333333333334)" d="M3.500 4v16h17M7 15l4-4.500 3 2.500 5.500-6.500" fill="none" stroke="#12905A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="726" y="655" font-size="16" font-weight="650" fill="#1B2030" text-anchor="start">Monthly history</text>
-<text x="726" y="674" font-size="14" font-weight="400" fill="#5B6478" text-anchor="start">read-only for the</text>
-<text x="726" y="692" font-size="14" font-weight="400" fill="#5B6478" text-anchor="start">dashboard chart</text>
-<rect x="140" y="846" width="310" height="64" rx="14" fill="#FFFFFF" filter="url(#s)"/>
-<rect x="152" y="859" width="36" height="36" rx="10" fill="#C77700" fill-opacity=".16"/>
-<path transform="translate(160 867) scale(0.8333333333333334)" d="M12 3a9 9 0 100 18 9 9 0 000-18zM15 9c-.5-1.200-1.600-1.800-3-1.800-1.700 0-3 .8-3 2.300 0 3.200 6 1.700 6 4.900 0 1.500-1.300 2.400-3 2.400-1.500 0-2.700-.7-3.200-1.900M12 5.500v13" fill="none" stroke="#C77700" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="198" y="875" font-size="16" font-weight="650" fill="#1B2030" text-anchor="start">GOOGLEFINANCE</text>
-<text x="198" y="894" font-size="14" font-weight="400" fill="#5B6478" text-anchor="start">prices and exchange rates</text>
-<rect x="550" y="846" width="350" height="64" rx="14" fill="#FFFFFF" filter="url(#s)"/>
-<rect x="562" y="859" width="36" height="36" rx="10" fill="#D9480F" fill-opacity=".16"/>
-<path transform="translate(570 867) scale(0.8333333333333334)" d="M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3.500 2" fill="none" stroke="#D9480F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="608" y="875" font-size="16" font-weight="650" fill="#1B2030" text-anchor="start">Apps Script</text>
-<text x="608" y="894" font-size="14" font-weight="400" fill="#5B6478" text-anchor="start">runs by itself, dashboard closed</text>
+<rect x="54" y="626" width="214" height="64" rx="14" fill="#FFFFFF" filter="url(#s)"/>
+<rect x="66" y="639" width="36" height="36" rx="10" fill="#12905A" fill-opacity=".16"/>
+<path transform="translate(74 647) scale(0.8333333333333334)" d="M4 8h16v11.500H4zM9 8V5h6v3M9 8v11.500M15 8v11.500" fill="none" stroke="#12905A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="112" y="655" font-size="16" font-weight="650" fill="#1B2030" text-anchor="start">Trips</text>
+<text x="112" y="674" font-size="14" font-weight="400" fill="#5B6478" text-anchor="start">shared by both</text>
+<rect x="280" y="626" width="214" height="64" rx="14" fill="#FFFFFF" filter="url(#s)"/>
+<rect x="292" y="639" width="36" height="36" rx="10" fill="#12905A" fill-opacity=".16"/>
+<path transform="translate(300 647) scale(0.8333333333333334)" d="M2.500 4h2.600l2.400 11h10.300l2.200-8H6M9 19.500v.01M16.500 19.500v.01" fill="none" stroke="#12905A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="338" y="655" font-size="16" font-weight="650" fill="#1B2030" text-anchor="start">Spending</text>
+<text x="338" y="674" font-size="14" font-weight="400" fill="#5B6478" text-anchor="start">shared by both</text>
+<rect x="506" y="626" width="214" height="64" rx="14" fill="#FFFFFF" filter="url(#s)"/>
+<rect x="518" y="639" width="36" height="36" rx="10" fill="#12905A" fill-opacity=".16"/>
+<path transform="translate(526 647) scale(0.8333333333333334)" d="M3.500 4v16h17M7 15l4-4.500 3 2.500 5.500-6.500" fill="none" stroke="#12905A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="564" y="655" font-size="16" font-weight="650" fill="#1B2030" text-anchor="start">History</text>
+<text x="564" y="674" font-size="14" font-weight="400" fill="#5B6478" text-anchor="start">one row a month</text>
+<rect x="732" y="626" width="214" height="64" rx="14" fill="#FFFFFF" filter="url(#s)"/>
+<rect x="744" y="639" width="36" height="36" rx="10" fill="#12905A" fill-opacity=".16"/>
+<path transform="translate(752 647) scale(0.8333333333333334)" d="M4 20h16M6.500 20v-7M12 20V5M17.500 20v-10" fill="none" stroke="#12905A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="790" y="655" font-size="16" font-weight="650" fill="#1B2030" text-anchor="start">Investments</text>
+<text x="790" y="674" font-size="14" font-weight="400" fill="#5B6478" text-anchor="start">one per person</text>
+<rect x="36" y="846" width="226" height="64" rx="14" fill="#FFFFFF" filter="url(#s)"/>
+<rect x="48" y="859" width="36" height="36" rx="10" fill="#D9480F" fill-opacity=".16"/>
+<path transform="translate(56 867) scale(0.8333333333333334)" d="M3 6h18v13H3zM3.500 6.500L12 13l8.500-6.500" fill="none" stroke="#D9480F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="94" y="875" font-size="16" font-weight="650" fill="#1B2030" text-anchor="start">Payday email</text>
+<text x="94" y="894" font-size="14" font-weight="400" fill="#5B6478" text-anchor="start">to each person</text>
+<rect x="362" y="846" width="320" height="64" rx="14" fill="#FFFFFF" filter="url(#s)"/>
+<rect x="374" y="859" width="36" height="36" rx="10" fill="#D9480F" fill-opacity=".16"/>
+<path transform="translate(382 867) scale(0.8333333333333334)" d="M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3.500 2" fill="none" stroke="#D9480F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="420" y="875" font-size="16" font-weight="650" fill="#1B2030" text-anchor="start">Apps Script</text>
+<text x="420" y="894" font-size="14" font-weight="400" fill="#5B6478" text-anchor="start">runs by itself, dashboard closed</text>
+<rect x="716" y="846" width="248" height="64" rx="14" fill="#FFFFFF" filter="url(#s)"/>
+<rect x="728" y="859" width="36" height="36" rx="10" fill="#C77700" fill-opacity=".16"/>
+<path transform="translate(736 867) scale(0.8333333333333334)" d="M12 3a9 9 0 100 18 9 9 0 000-18zM15 9c-.5-1.200-1.600-1.800-3-1.800-1.700 0-3 .8-3 2.300 0 3.200 6 1.700 6 4.900 0 1.500-1.300 2.400-3 2.400-1.500 0-2.700-.7-3.200-1.900M12 5.500v13" fill="none" stroke="#C77700" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="774" y="875" font-size="16" font-weight="650" fill="#1B2030" text-anchor="start">GOOGLEFINANCE</text>
+<text x="774" y="894" font-size="14" font-weight="400" fill="#5B6478" text-anchor="start">prices, exchange rates</text>
 <path d="M306 258H394" fill="none" stroke="#7C4DDB" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#gh)"/>
 <circle cx="350" cy="258" r="14" fill="#7C4DDB" stroke="#F7F8FC" stroke-width="3"/>
 <text x="350" y="263" font-size="15" font-weight="700" fill="#fff" text-anchor="middle">1</text>
@@ -112,16 +119,20 @@
 <circle cx="822" cy="460" r="14" fill="#2F6FED" stroke="#F7F8FC" stroke-width="3"/>
 <text x="822" y="465" font-size="15" font-weight="700" fill="#fff" text-anchor="middle">4</text>
 <text x="844" y="465" font-size="15" font-weight="600" fill="#1B2030" text-anchor="start">reads and writes</text>
-<path d="M420 838V718" fill="none" stroke="#C77700" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#gf)"/>
-<circle cx="420" cy="786" r="14" fill="#C77700" stroke="#F7F8FC" stroke-width="3"/>
-<text x="420" y="791" font-size="15" font-weight="700" fill="#fff" text-anchor="middle">5</text>
-<text x="398" y="791" font-size="15" font-weight="600" fill="#1B2030" text-anchor="end">daily prices</text>
-<path d="M590 714V836" fill="none" stroke="#D9480F" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#as_)"/>
-<circle cx="590" cy="786" r="14" fill="#D9480F" stroke="#F7F8FC" stroke-width="3"/>
-<text x="590" y="791" font-size="15" font-weight="700" fill="#fff" text-anchor="middle">6</text>
-<text x="612" y="791" font-size="15" font-weight="600" fill="#1B2030" text-anchor="start">reads the values</text>
-<path d="M805 838V718" fill="none" stroke="#D9480F" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#as_)"/>
-<circle cx="805" cy="786" r="14" fill="#D9480F" stroke="#F7F8FC" stroke-width="3"/>
-<text x="805" y="791" font-size="15" font-weight="700" fill="#fff" text-anchor="middle">7</text>
-<text x="827" y="791" font-size="15" font-weight="600" fill="#1B2030" text-anchor="start">saves the month</text>
+<path d="M839 838V702" fill="none" stroke="#C77700" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#gf)"/>
+<circle cx="839" cy="786" r="14" fill="#C77700" stroke="#F7F8FC" stroke-width="3"/>
+<text x="839" y="791" font-size="15" font-weight="700" fill="#fff" text-anchor="middle">5</text>
+<text x="861" y="791" font-size="15" font-weight="600" fill="#1B2030" text-anchor="start">prices</text>
+<path d="M420 714V836" fill="none" stroke="#D9480F" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#as_)"/>
+<circle cx="420" cy="786" r="14" fill="#D9480F" stroke="#F7F8FC" stroke-width="3"/>
+<text x="420" y="791" font-size="15" font-weight="700" fill="#fff" text-anchor="middle">6</text>
+<text x="398" y="791" font-size="15" font-weight="600" fill="#1B2030" text-anchor="end">reads the values</text>
+<path d="M613 838V702" fill="none" stroke="#D9480F" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#as_)"/>
+<circle cx="613" cy="786" r="14" fill="#D9480F" stroke="#F7F8FC" stroke-width="3"/>
+<text x="613" y="791" font-size="15" font-weight="700" fill="#fff" text-anchor="middle">7</text>
+<text x="635" y="791" font-size="15" font-weight="600" fill="#1B2030" text-anchor="start">saves the month</text>
+<path d="M354 878H272" fill="none" stroke="#D9480F" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#as_)"/>
+<circle cx="314" cy="878" r="14" fill="#D9480F" stroke="#F7F8FC" stroke-width="3"/>
+<text x="314" y="883" font-size="15" font-weight="700" fill="#fff" text-anchor="middle">8</text>
+<text x="314" y="912" font-size="15" font-weight="600" fill="#1B2030" text-anchor="middle">sends</text>
 </svg>

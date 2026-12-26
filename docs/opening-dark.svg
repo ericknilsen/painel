@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1092" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','Helvetica Neue',Arial,sans-serif" role="img"><title>Opening the dashboard</title><desc>The person opens the dashboard, signs in with Google, and the dashboard finds and reads the spreadsheets that account can open.</desc><defs>
+<filter id="s" x="-10%" y="-20%" width="120%" height="150%"><feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#000" flood-opacity="0.35"/></filter><pattern id="g" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.3" fill="#1D2230"/></pattern>
+<marker id="gh" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M1 1L9 5 1 9z" fill="#A98BF5" stroke="#A98BF5" stroke-linejoin="round"/></marker>
+<marker id="gc" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M1 1L9 5 1 9z" fill="#6FA0FF" stroke="#6FA0FF" stroke-linejoin="round"/></marker>
+<marker id="gd" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M1 1L9 5 1 9z" fill="#3CC78A" stroke="#3CC78A" stroke-linejoin="round"/></marker>
+<marker id="gf" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M1 1L9 5 1 9z" fill="#F2B13C" stroke="#F2B13C" stroke-linejoin="round"/></marker>
+<marker id="as_" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M1 1L9 5 1 9z" fill="#FF8A5C" stroke="#FF8A5C" stroke-linejoin="round"/></marker>
+<marker id="p" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M1 1L9 5 1 9z" fill="#3CC3DB" stroke="#3CC3DB" stroke-linejoin="round"/></marker>
+</defs><rect x="1" y="1" width="998" height="1090" rx="28" fill="#10131B" stroke="#262C3A" stroke-width="2"/><rect x="1" y="1" width="998" height="1090" rx="28" fill="url(#g)"/>
+<path d="M130 210V1056" stroke="#FF8A5C" stroke-width="3" stroke-opacity=".5" stroke-dasharray="2 9" stroke-linecap="round"/>
+<path d="M376 210V1056" stroke="#3CC3DB" stroke-width="3" stroke-opacity=".5" stroke-dasharray="2 9" stroke-linecap="round"/>
+<path d="M624 210V1056" stroke="#6FA0FF" stroke-width="3" stroke-opacity=".5" stroke-dasharray="2 9" stroke-linecap="round"/>
+<path d="M870 210V1056" stroke="#3CC78A" stroke-width="3" stroke-opacity=".5" stroke-dasharray="2 9" stroke-linecap="round"/>
+<rect x="22" y="28" width="216" height="180" rx="22" fill="#1C212D" filter="url(#s)"/>
+<circle cx="130" cy="88" r="46" fill="#FF8A5C" fill-opacity=".18"/><circle cx="168" cy="56" r="5" fill="#FF8A5C" fill-opacity=".55"/><circle cx="89" cy="115" r="3.5" fill="#FF8A5C" fill-opacity=".55"/>
+<g transform="translate(98 56) scale(1)" stroke-linecap="round" stroke-linejoin="round">
+<circle cx="32" cy="21" r="13" fill="#FF8A5C" />
+<path d="M7 60c0-15 11-23 25-23s25 8 25 23z" fill="#FF8A5C"/>
+<path d="M24 38l8 9 8-9z" fill="#1C212D"/>
+<path d="M27 22.500c2.500 3 7.500 3 10 0" fill="none" stroke="#1C212D" stroke-width="2.5"/>
+</g>
+<text x="130" y="164" font-size="20" font-weight="700" fill="#F1F3F9" text-anchor="middle">Person</text>
+<text x="130" y="189" font-size="16" font-weight="400" fill="#A6AFC2" text-anchor="middle">on the phone</text>
+<rect x="268" y="28" width="216" height="180" rx="22" fill="#1C212D" filter="url(#s)"/>
+<circle cx="376" cy="88" r="46" fill="#3CC3DB" fill-opacity=".18"/><circle cx="414" cy="56" r="5" fill="#3CC3DB" fill-opacity=".55"/><circle cx="335" cy="115" r="3.5" fill="#3CC3DB" fill-opacity=".55"/>
+<g transform="translate(344 56) scale(1)" stroke-linecap="round" stroke-linejoin="round">
+<rect x="15" y="2" width="34" height="60" rx="8" fill="#3CC3DB" />
+<rect x="19" y="8" width="26" height="47" rx="4" fill="#1C212D" />
+<path d="M32 17a8 8 0 018 8" fill="none" stroke="#F2B13C" stroke-width="5"/>
+<path d="M40 25a8 8 0 11-8-8" fill="none" stroke="#6FA0FF" stroke-width="5"/>
+<rect x="23" y="39" width="18" height="3.5" rx="1.7" fill="#2B3140" />
+<rect x="23" y="39" width="12" height="3.5" rx="1.7" fill="#6FA0FF" />
+<rect x="23" y="46" width="18" height="3.5" rx="1.7" fill="#2B3140" />
+<rect x="23" y="46" width="8" height="3.5" rx="1.7" fill="#3CC78A" />
+</g>
+<text x="376" y="164" font-size="20" font-weight="700" fill="#F1F3F9" text-anchor="middle">Dashboard</text>
+<text x="376" y="189" font-size="16" font-weight="400" fill="#A6AFC2" text-anchor="middle">in the browser</text>
+<rect x="516" y="28" width="216" height="180" rx="22" fill="#1C212D" filter="url(#s)"/>
+<circle cx="624" cy="88" r="46" fill="#6FA0FF" fill-opacity=".18"/><circle cx="662" cy="56" r="5" fill="#6FA0FF" fill-opacity=".55"/><circle cx="583" cy="115" r="3.5" fill="#6FA0FF" fill-opacity=".55"/>
+<g transform="translate(592 56) scale(1)" stroke-linecap="round" stroke-linejoin="round">
+<path d="M32 3l24 8v17c0 16-10 27-24 33C18 55 8 44 8 28V11z" fill="#6FA0FF"/>
+<circle cx="32" cy="26" r="7.5" fill="#1C212D" />
+<path d="M29.500 30h5l3 14h-11z" fill="#1C212D"/>
+</g>
+<text x="624" y="164" font-size="20" font-weight="700" fill="#F1F3F9" text-anchor="middle">Google sign-in</text>
+<text x="624" y="189" font-size="16" font-weight="400" fill="#A6AFC2" text-anchor="middle">checks the account</text>
+<rect x="762" y="28" width="216" height="180" rx="22" fill="#1C212D" filter="url(#s)"/>
+<circle cx="870" cy="88" r="46" fill="#3CC78A" fill-opacity=".18"/><circle cx="908" cy="56" r="5" fill="#3CC78A" fill-opacity=".55"/><circle cx="829" cy="115" r="3.5" fill="#3CC78A" fill-opacity=".55"/>
+<g transform="translate(838 56) scale(1)" stroke-linecap="round" stroke-linejoin="round">
+<rect x="6" y="8" width="48" height="46" rx="7" fill="#1C212D" stroke="#3CC78A" stroke-width="3"/>
+<path d="M6 20V15a7 7 0 017-7h34a7 7 0 017 7v5z" fill="#3CC78A"/>
+<path d="M7 31.5h46M7 42.500h46M22 21v32M38 21v32" fill="none" stroke="#3CC78A" stroke-width="1.8"/>
+</g>
+<text x="870" y="164" font-size="20" font-weight="700" fill="#F1F3F9" text-anchor="middle">Spreadsheets</text>
+<text x="870" y="189" font-size="16" font-weight="400" fill="#A6AFC2" text-anchor="middle">through the API</text>
+<path d="M138 284H366" fill="none" stroke="#FF8A5C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#as_)"/>
+<rect x="163.2" y="246" width="179.60000000000002" height="28" rx="14" fill="#10131B"/>
+<text x="253.0" y="266" font-size="17" font-weight="600" fill="#F1F3F9" text-anchor="middle">opens the address</text>
+<circle cx="130" cy="284" r="14" fill="#FF8A5C" stroke="#10131B" stroke-width="3"/>
+<text x="130" y="289" font-size="15" font-weight="700" fill="#10131B" text-anchor="middle">1</text>
+<path d="M384 350H614" fill="none" stroke="#3CC3DB" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#p)"/>
+<rect x="419.0" y="312" width="162.0" height="28" rx="14" fill="#10131B"/>
+<text x="500.0" y="332" font-size="17" font-weight="600" fill="#F1F3F9" text-anchor="middle">asks for access</text>
+<circle cx="376" cy="350" r="14" fill="#3CC3DB" stroke="#10131B" stroke-width="3"/>
+<text x="376" y="355" font-size="15" font-weight="700" fill="#10131B" text-anchor="middle">2</text>
+<path d="M616 416H140" fill="none" stroke="#6FA0FF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#gc)"/>
+<rect x="208.0" y="378" width="338.0" height="28" rx="14" fill="#10131B"/>
+<text x="377.0" y="398" font-size="17" font-weight="600" fill="#F1F3F9" text-anchor="middle">asks for the account and permission</text>
+<circle cx="624" cy="416" r="14" fill="#6FA0FF" stroke="#10131B" stroke-width="3"/>
+<text x="624" y="421" font-size="15" font-weight="700" fill="#10131B" text-anchor="middle">3</text>
+<path d="M138 482H614" fill="none" stroke="#FF8A5C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#as_)"/>
+<rect x="326.8" y="444" width="100.4" height="28" rx="14" fill="#10131B"/>
+<text x="377.0" y="464" font-size="17" font-weight="600" fill="#F1F3F9" text-anchor="middle">confirms</text>
+<circle cx="130" cy="482" r="14" fill="#FF8A5C" stroke="#10131B" stroke-width="3"/>
+<text x="130" y="487" font-size="15" font-weight="700" fill="#10131B" text-anchor="middle">4</text>
+<path d="M616 548H386" fill="none" stroke="#6FA0FF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#gc)" stroke-dasharray="2 8"/>
+<rect x="383.8" y="510" width="232.4" height="28" rx="14" fill="#10131B"/>
+<text x="500.0" y="530" font-size="17" font-weight="600" fill="#F1F3F9" text-anchor="middle">token, valid for 1 hour</text>
+<circle cx="624" cy="548" r="14" fill="#6FA0FF" stroke="#10131B" stroke-width="3"/>
+<text x="624" y="553" font-size="15" font-weight="700" fill="#10131B" text-anchor="middle">5</text>
+<rect x="336" y="582" width="626" height="184" rx="18" fill="#F2B13C" fill-opacity=".1" stroke="#F2B13C" stroke-width="2" stroke-dasharray="7 7"/>
+<rect x="336" y="582" width="430" height="32" rx="16" fill="#F2B13C"/>
+<text x="352" y="604" font-size="17" font-weight="700" fill="#10131B" text-anchor="start">Repeats until it finds one the account can read</text>
+<path d="M384 680H860" fill="none" stroke="#3CC3DB" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#p)"/>
+<rect x="467.2" y="642" width="311.6" height="28" rx="14" fill="#10131B"/>
+<text x="623.0" y="662" font-size="17" font-weight="600" fill="#F1F3F9" text-anchor="middle">tries to open the next portfolio</text>
+<circle cx="376" cy="680" r="14" fill="#3CC3DB" stroke="#10131B" stroke-width="3"/>
+<text x="376" y="685" font-size="15" font-weight="700" fill="#10131B" text-anchor="middle">6</text>
+<path d="M862 746H386" fill="none" stroke="#3CC78A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#gd)" stroke-dasharray="2 8"/>
+<rect x="489.2" y="708" width="267.6" height="28" rx="14" fill="#10131B"/>
+<text x="623.0" y="728" font-size="17" font-weight="600" fill="#F1F3F9" text-anchor="middle">tab names, or access denied</text>
+<circle cx="870" cy="746" r="14" fill="#3CC78A" stroke="#10131B" stroke-width="3"/>
+<text x="870" y="751" font-size="15" font-weight="700" fill="#10131B" text-anchor="middle">7</text>
+<path d="M384 838H860" fill="none" stroke="#3CC3DB" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#p)"/>
+<rect x="480.4" y="800" width="285.20000000000005" height="28" rx="14" fill="#10131B"/>
+<text x="623.0" y="820" font-size="17" font-weight="600" fill="#F1F3F9" text-anchor="middle">asks for the data in the tabs</text>
+<circle cx="376" cy="838" r="14" fill="#3CC3DB" stroke="#10131B" stroke-width="3"/>
+<text x="376" y="843" font-size="15" font-weight="700" fill="#10131B" text-anchor="middle">8</text>
+<path d="M862 904H386" fill="none" stroke="#3CC78A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#gd)" stroke-dasharray="2 8"/>
+<rect x="445.2" y="866" width="355.6" height="28" rx="14" fill="#10131B"/>
+<text x="623.0" y="886" font-size="17" font-weight="600" fill="#F1F3F9" text-anchor="middle">quantities, prices, rates and targets</text>
+<circle cx="870" cy="904" r="14" fill="#3CC78A" stroke="#10131B" stroke-width="3"/>
+<text x="870" y="909" font-size="15" font-weight="700" fill="#10131B" text-anchor="middle">9</text>
+<rect x="226" y="922" width="300" height="56" rx="16" fill="#1C212D" stroke="#3CC3DB" stroke-width="2.5"/>
+<text x="390" y="956" font-size="17" font-weight="600" fill="#F1F3F9" text-anchor="middle">converts, adds up and draws</text>
+<circle cx="250" cy="950" r="14" fill="#3CC3DB"/>
+<text x="250" y="956" font-size="15" font-weight="700" fill="#10131B" text-anchor="middle">10</text>
+<path d="M368 1048H140" fill="none" stroke="#3CC3DB" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#p)" stroke-dasharray="2 8"/>
+<rect x="154.39999999999998" y="1010" width="197.20000000000002" height="28" rx="14" fill="#10131B"/>
+<text x="253.0" y="1030" font-size="17" font-weight="600" fill="#F1F3F9" text-anchor="middle">shows the dashboard</text>
+<circle cx="376" cy="1048" r="14" fill="#3CC3DB" stroke="#10131B" stroke-width="3"/>
+<text x="376" y="1053" font-size="15" font-weight="700" fill="#10131B" text-anchor="middle">11</text>
+</svg>
