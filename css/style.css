@@ -358,7 +358,7 @@ main:not([data-section=overview]) [data-view=overview], main:not([data-section=a
   main[data-section=overview] #goal { margin: 0; }
 }
 @media (min-width: 900px) { main[data-section=overview] .hero .total { font-size: 40px; } }
-@media (min-width: 900px) { #donut, .tripSummary .donut { grid-template-columns: minmax(0, 1fr); } .twoColumns section > h2 { margin-top: 24px; } }
+@media (min-width: 900px) { #donut, .twoColumns .donut { grid-template-columns: minmax(0, 1fr); } .twoColumns section > h2 { margin-top: 24px; } }
 #summary { grid-column: 1 / -1; }
 .transfer { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .banks { display: flex; flex: none; gap: 8px; }
